@@ -77,9 +77,26 @@ PAGES = {
     "idle": (T("sys.idle"), T("sys.idle_sub")),
 }
 
-# steps that divide 2880x1800 and 2560x1440 evenly (1.75 does neither;
-# Hyprland would round it to an odd value)
-SCALES = [1.0, 1.25, 1.5, 1.6, 2.0]
+# Scale steps. Hyprland only takes a scale that leaves the logical size whole
+# and rounds any other to the next one that does (1.5 on 2560x1440 gives
+# 1706.67 px and turns into 1.6), so each screen only offers the steps its
+# mode divides evenly: 2880x1800 has 1.5, 2560x1440 has 4/3 (1920x1080).
+SCALES = [1.0, 1.25, 4 / 3, 1.5, 1.6, 1.75, 2.0]
+
+
+def scales_for(m):
+    def whole(px, s):
+        return abs(px / s - round(px / s)) < 1e-6
+    fit = [s for s in SCALES if whole(m["width"], s) and whole(m["height"], s)]
+    if len(fit) > 5 and 1.25 in fit and 1.5 in fit:
+        fit.remove(4 / 3)   # five fit in the row; 1.25 and 1.5 sit either side
+    return fit
+
+
+def scale_label(s):
+    return f"{s:.2f}".rstrip("0").rstrip(".").replace(".", ",") + "×"
+
+
 VRR = [(0, T("common.off")), (2, T("sys.vrr_games")), (1, T("sys.always"))]
 POSITIONS = [("left", T("sys.left")), ("right", T("sys.right")), ("above", T("sys.above")),
              ("below", T("sys.below")), ("mirror", T("sys.mirror")), ("off", T("common.off"))]
@@ -733,8 +750,9 @@ def build():
                         lambda r: self.set_screen(m, mons, mode=f"{cur[0]}x{cur[1]}@{rates[r]}"))))
                 logical = T("sys.looks_like", w=round(m['width'] / m['scale']), h=round(m['height'] / m['scale']))
                 rows.append(row(T("sys.scale"), None, logical, stacked=True))
-                rows.append(segments([(s, f"{s:g}".replace(".", ",") + "×") for s in SCALES],
-                                     min(SCALES, key=lambda s: abs(s - m["scale"])),
+                steps = scales_for(m)
+                rows.append(segments([(s, scale_label(s)) for s in steps],
+                                     min(steps, key=lambda s: abs(s - m["scale"])),
                                      lambda s: self.set_screen(m, mons, scale=s)))
                 vrr = (saved.get("internal", {}) if is_int else screens.get(m["description"], {})).get("vrr", 0)
                 rows.append(row(T("sys.vrr"), segments(VRR, vrr,
