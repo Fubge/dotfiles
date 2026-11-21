@@ -39,7 +39,7 @@ I_HEADSET, I_WEBCAM = "\U000F02CE", "\U000F05A0"       # mic of a headset / of a
 I_APP = "\U000F075A"                                  # music note: app without icon
 I_MIXER = "\U000F062E"                                 # sliders
 NOISY = 0.6     # s after a drag in which PipeWire's echo does not move the slider
-TICK = 0.14     # s between two feedback ticks of the output slider
+REST = 0.25     # s a volume slider must rest before its feedback tick
 TICK_SOUND = os.path.expanduser("~/.local/share/sounds/slate/tick.oga")   # assets/make-sounds.py
 # names that belong to an audio library, not to the app (Discord's voice
 # module is Google's WebRTC engine and says so): show the program instead
@@ -136,7 +136,6 @@ def build():
             super().__init__(spacing=12, css_classes=["slider-row"])
             self.kind, self.target = kind, target       # pactl set-KIND-volume TARGET
             self.feedback = feedback    # a tick at the new volume while dragging
-            self.ticked = 0.0
             self.last_tick = None
             self.touched = 0.0
             self.pending = None
@@ -187,28 +186,21 @@ def build():
                 self.tick()
             return False
 
-        def tick(self, last=False):
-            """Hear how loud it is now: a short tick through the same output,
-            at most every TICK s while dragging, and one more when the slider
-            comes to rest (that one has the final volume)."""
+        def tick(self):
+            """Hear how loud it is: one soft tick once the slider rests (REST s
+            without a change), none while dragging (a rattle of ticks was noise)."""
             if self.last_tick:
                 GLib.source_remove(self.last_tick)
+
+            def rest():
                 self.last_tick = None
-            now = time.monotonic()
-            if last or now - self.ticked >= TICK:
-                self.ticked = now
                 try:
                     subprocess.Popen(["pw-play", "--media-role", "event", TICK_SOUND],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except OSError:
                     pass
-            if not last:
-                def rest():
-                    self.last_tick = None
-                    if time.monotonic() - self.ticked > 0.1:
-                        self.tick(last=True)
-                    return False
-                self.last_tick = GLib.timeout_add(200, rest)
+                return False
+            self.last_tick = GLib.timeout_add(int(REST * 1000), rest)
 
     def section(text):
         return Gtk.Label(label=text, xalign=0, css_classes=["section"])

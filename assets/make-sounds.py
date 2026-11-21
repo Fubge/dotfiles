@@ -5,8 +5,11 @@
 
 timer.oga  the kitchen timer's alarm (~/.local/bin/timer-popup): a soft,
            warm three-note chime instead of a beeping alarm clock
-tick.oga   volume feedback (~/.local/bin/sound-popup, ~/.local/bin/osd):
-           a short wooden tick, played at the new volume
+tick.oga   volume slider feedback (sound-popup, control-center), played once
+           at the new volume when the slider rests: a soft, round "pop"
+           (a sine that drops a little in pitch, no hard attack)
+limit.oga  volume key at 100 % (~/.local/bin/osd): a soft low double bump,
+           "it does not go further" (the keys are silent otherwise)
 """
 import math
 import os
@@ -28,6 +31,20 @@ def note(freq, length, partials, decay, attack=0.004):
         v = sum(level * math.sin(2 * math.pi * freq * mult * t) * math.exp(-t * decay * mult)
                 for mult, level in partials)
         out.append(v * min(1.0, t / attack))
+    return out
+
+
+def pop(f0, f1, length, decay, attack=0.006):
+    """a sine gliding from f0 to f1 (quick exponential glide), soft attack,
+    plus a quiet octave for a little body"""
+    out, phase, phase2 = [], 0.0, 0.0
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        f = f1 + (f0 - f1) * math.exp(-t * 60)
+        phase += 2 * math.pi * f / RATE
+        phase2 += 2 * math.pi * 2 * f / RATE
+        env = min(1.0, t / attack) * math.exp(-t * decay)
+        out.append(env * (math.sin(phase) + 0.12 * math.sin(phase2) * math.exp(-t * decay)))
     return out
 
 
@@ -66,4 +83,6 @@ write("timer.oga", mix([(0.00, note(C5, 1.4, BAR, 3.2)),
                         (0.22, note(E5, 1.4, BAR, 3.2)),
                         (0.44, note(G5, 1.8, BAR, 2.6)),
                         (0.44, note(G4, 1.8, BAR, 2.6))], 2.3), peak=0.5)
-write("tick.oga", note(880, 0.09, ((1, 1.0), (2.7, 0.25)), 45, attack=0.002), peak=0.6)
+write("tick.oga", pop(740, 560, 0.12, 38), peak=0.45)
+write("limit.oga", mix([(0.00, pop(330, 260, 0.12, 40)),
+                        (0.09, pop(300, 240, 0.14, 36))], 0.25), peak=0.45)
