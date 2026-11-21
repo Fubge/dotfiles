@@ -39,7 +39,7 @@ I_HEADSET, I_WEBCAM = "\U000F02CE", "\U000F05A0"       # mic of a headset / of a
 I_APP = "\U000F075A"                                  # music note: app without icon
 I_MIXER = "\U000F062E"                                 # sliders
 NOISY = 0.6     # s after a drag in which PipeWire's echo does not move the slider
-REST = 0.25     # s a volume slider must rest before its feedback tick
+REST = 0.15     # s a volume slider must rest before its feedback tick
 TICK_SOUND = os.path.expanduser("~/.local/share/sounds/slate/tick.oga")   # assets/make-sounds.py
 # names that belong to an audio library, not to the app (Discord's voice
 # module is Google's WebRTC engine and says so): show the program instead
@@ -191,11 +191,13 @@ def build():
             without a change), none while dragging (a rattle of ticks was noise)."""
             if self.last_tick:
                 GLib.source_remove(self.last_tick)
+            else:   # first change: wake the speakers now, they need ~300 ms
+                subprocess.Popen([os.path.expanduser("~/.local/bin/osd"), "wake"])
 
             def rest():
                 self.last_tick = None
                 try:
-                    subprocess.Popen(["pw-play", "--media-role", "event", TICK_SOUND],
+                    subprocess.Popen(["pw-play", "--media-role", "event", "--latency", "15ms", TICK_SOUND],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except OSError:
                     pass

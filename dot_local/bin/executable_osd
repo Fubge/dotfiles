@@ -3,6 +3,7 @@
 #   osd volume up|down|mute     default output (up also unmutes)
 #   osd mic mute                default input
 #   osd brightness up|down      screen, perceived steps like the slider (-e2)
+#   osd wake                    keep the output awake for a moment (sliders)
 # The key binds (hypr/binds.lua) call this. The change itself happens here, so
 # the keys keep working when the pill daemon is not running; the daemon only
 # gets told what to show (one word into its FIFO, ~1 ms).
@@ -25,13 +26,25 @@ limit() {
     { read -r last <"$run/osd.limit"; } 2>/dev/null
     (( now - last < 250000 )) && return   # a held key would rattle
     echo "$now" >"$run/osd.limit"
-    pw-play --media-role event "$HOME/.local/share/sounds/slate/limit.oga" >/dev/null 2>&1 &
+    pw-play --media-role event --latency 15ms "$HOME/.local/share/sounds/slate/limit.oga" >/dev/null 2>&1 &
+}
+# The speakers sleep after 5 s of silence and take ~300 ms to wake, so a
+# feedback sound came late. While the volume is being changed, a silent stream
+# keeps them awake until 6 s after the last change (restarted on every change).
+wake() {
+    local pid=
+    { read -r pid <"$run/osd.wake"; } 2>/dev/null
+    [[ -n $pid ]] && kill "$pid" 2>/dev/null
+    timeout 6 pw-cat -p --raw --format s16 --channels 1 --rate 48000 --volume 0 \
+        --media-role event --latency 50ms /dev/zero >/dev/null 2>&1 &
+    echo $! >"$run/osd.wake"
 }
 
 case "$1 ${2-}" in
-"volume up")      at_max && limit; wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
-"volume down")    wpctl set-volume $sink 5%- ;;
-"volume mute")    wpctl set-mute $sink toggle ;;
+"volume up")      wake; at_max && limit; wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
+"volume down")    wake; wpctl set-volume $sink 5%- ;;
+"volume mute")    wake; wpctl set-mute $sink toggle ;;
+"wake ")          wake; exit 0 ;;
 "mic mute")       wpctl set-mute $source toggle ;;
 "brightness up")  brightnessctl -q -e2 -n1 set 5%+ ;;
 "brightness down") brightnessctl -q -e2 -n1 set 5%- ;;
