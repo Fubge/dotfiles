@@ -43,6 +43,14 @@ hl.config({
         direct_scanout = 2, -- skip compositing for fullscreen games
     },
 
+    -- X11 apps (Steam, Proton games) cannot do fractional scaling: Hyprland drew
+    -- them at 1x and stretched the picture, blurry at 1.25. Now they get the
+    -- real pixels, sharp; Steam scales its own UI (~/.local/bin/steam), games
+    -- see the native resolution.
+    xwayland = {
+        force_zero_scaling = true,
+    },
+
     misc = {
         force_default_wallpaper = 0, -- Hyprland's built-in wallpaper off, hyprpaper draws ours
         -- an app opens on the workspace it was started from, even when it takes
