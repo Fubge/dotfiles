@@ -1,14 +1,15 @@
 #!/bin/sh
 # Steam with its UI scaled like the screen it opens on. X11 apps get real
 # pixels (hypr/look.lua: xwayland.force_zero_scaling), so Steam would be tiny
-# at scale 1.25 or 2; STEAM_FORCE_DESKTOPUI_SCALING makes it draw its UI that
-# much bigger, sharp. The screen is the one workspace 5 (games + Steam,
-# hypr/rules.lua) belongs to, else the focused one. Read once at start:
-# move Steam to a screen with another scale and it needs a restart.
+# at scale 1.25 or 2. Steam ignores -forcedesktopscaling and
+# STEAM_FORCE_DESKTOPUI_SCALING here, but its UI (Chromium) follows the X11
+# font DPI, so this sets Xft.dpi = 96 x scale on XWayland (other X11 apps
+# that read it scale along). The screen is the one workspace 5 (games +
+# Steam, hypr/rules.lua) belongs to, else the focused one. Read once at
+# start: move Steam to a screen with another scale and it needs a restart.
 # The launcher entry (~/.local/share/applications/steam.desktop) and steam://
 # links run this instead of /usr/bin/steam.
-if [ -z "$STEAM_FORCE_DESKTOPUI_SCALING" ]; then
-    scale=$(python3 -c '
+scale=$(python3 -c '
 import json, subprocess
 def hypr(what):
     return json.loads(subprocess.run(["hyprctl", "-j", what], capture_output=True, text=True).stdout)
@@ -16,8 +17,9 @@ mons = hypr("monitors")
 ws5 = next((r["monitor"] for r in hypr("workspacerules") if r.get("workspaceString") == "5"), None)
 m = next((m for m in mons if m["name"] == ws5), None) \
     or next((m for m in mons if m["focused"]), None)
-print(round(m["scale"], 2) if m else 1)
+print(m["scale"] if m else 1)
 ' 2>/dev/null)
-    export STEAM_FORCE_DESKTOPUI_SCALING="${scale:-1}"
-fi
+dpi=$(awk -v s="${scale:-1}" 'BEGIN { printf "%d", 96 * s + 0.5 }')
+xprop -root -f RESOURCE_MANAGER 8s -set RESOURCE_MANAGER "Xft.dpi:	$dpi
+" 2>/dev/null
 exec /usr/bin/steam "$@"

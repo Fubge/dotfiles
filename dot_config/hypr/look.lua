@@ -45,7 +45,7 @@ hl.config({
 
     -- X11 apps (Steam, Proton games) cannot do fractional scaling: Hyprland drew
     -- them at 1x and stretched the picture, blurry at 1.25. Now they get the
-    -- real pixels, sharp; Steam scales its own UI (~/.local/bin/steam), games
+    -- real pixels, sharp; Steam scales its UI via Xft.dpi (~/.local/bin/steam), games
     -- see the native resolution.
     xwayland = {
         force_zero_scaling = true,
