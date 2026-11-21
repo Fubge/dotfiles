@@ -156,7 +156,7 @@ class Watcher:
                     return
                 self.add(addr, c["pid"])
                 note = T("gamemode.for", name=c.get('class') or T("gamemode.this_win"))
-        subprocess.run(["notify-send", "-a", "GameMode", "-i", "applications-games", note])
+        subprocess.run(["notify-send", "-e", "-t", "3000", "-a", "GameMode", "-i", "applications-games", note])
 
     # Loops
     def listen_fifo(self):
