@@ -1,0 +1,10 @@
+# Copy of /usr/share/applications/modrinth-app.desktop with a plain name for the launcher (was "Modrinth App")
+[Desktop Entry]
+Categories=Game;
+Exec=modrinth-app %u
+Icon=modrinth-app
+Name=Modrinth
+Terminal=false
+Type=Application
+MimeType=application/zip+x-modrinth-mrpack;x-scheme-handler/modrinth
+Comment=Browse, download and play Minecraft mods and modpacks

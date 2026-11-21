@@ -1,0 +1,11 @@
+# Copy of /usr/share/applications/org.gnome.NetworkDisplays.desktop with a plain name for the launcher (was "GNOME Netzwerkbildschirme")
+[Desktop Entry]
+Name=Cast to TV
+Name[de]=Auf TV streamen
+Exec=gnome-network-displays
+# Translators: Do NOT translate or transliterate this text (this is an icon file name)!
+Icon=org.gnome.NetworkDisplays
+Terminal=false
+Type=Application
+Categories=AudioVideo;
+StartupNotify=true
