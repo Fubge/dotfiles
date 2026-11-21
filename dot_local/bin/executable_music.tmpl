@@ -9,6 +9,10 @@
   music show     bring the player window here (Spotify), start it if needed
   music hide     Spotify's own "Minimize to Tray" (keeps playing; SUPER+X)
   music menu     right click menu: play/pause, next, show, quit (tray stand-in)
+  music ctl CMD  playerctl CMD (play-pause, next, previous) for the player the
+                 bar shows right now: --follow shows the player that changed
+                 last (e.g. a paused browser tab), plain `playerctl -p
+                 spotify,%any` would always pick Spotify while it runs
 
 Look: a real audio visualizer (cava, 60 fps). Every bar is its own tiny waybar
 module drawn by CSS (rounded pill, gradient, eased height changes); the script
@@ -58,9 +62,9 @@ ICONS = {"spotify": "\U000F04C7", "default": "\U000F075A"}  # nf-md-spotify / mu
 # screen's middle, however long the title is. Clock = 200 px (measured).
 MENU_AT = 100
 SEP = "   ·   "
-FIELDS = ["status", "player", "artist", "title", "album"]
+FIELDS = ["status", "player", "artist", "title", "album", "instance"]
 FMT = "\x1f".join("{" * 2 + f + "}" * 2  # playerctl format fields
-                  for f in ["status", "playerName", "artist", "title", "album"])
+                  for f in ["status", "playerName", "artist", "title", "album", "playerInstance"])
 NBSP = " "
 
 CAVA_CONF = f"""
@@ -91,7 +95,7 @@ changed = threading.Event()
 def store(line):
     parts = line.rstrip("\n").split("\x1f")
     with lock:
-        state.update(dict(zip(FIELDS, parts)) if len(parts) == 5 else {f: "" for f in FIELDS})
+        state.update(dict(zip(FIELDS, parts)) if len(parts) == len(FIELDS) else {f: "" for f in FIELDS})
     changed.set()
 
 
@@ -111,7 +115,7 @@ def follow():
         for line in proc.stdout:
             store(line)
             f = line.rstrip("\n").split("\x1f")
-            if len(f) == 5 and f[0] in ("Playing", "Paused") and not f[3]:
+            if len(f) == len(FIELDS) and f[0] in ("Playing", "Paused") and not f[3]:
                 # Spotify sometimes announces a new song before its title and
                 # --follow never repeats the line -> ask again a moment later
                 threading.Timer(1.5, requery).start()
@@ -181,6 +185,7 @@ class Cava:
 
 
 RUN = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "music")
+SHOWN = os.path.join(RUN, "player")   # instance of the player the bar shows
 PARTS = ["title", "icon"] + [f"bar{i}" for i in range(BARS)]
 LOCK = os.path.join(RUN, "daemon.lock")
 
@@ -431,6 +436,7 @@ def watch(reaper):
 
         playing = s["status"] == "Playing"
         cava.running(playing)
+        remember(s["instance"])
         title = s["title"] or "…"
         if title != last_title:
             last_title, since = title, time.monotonic()
@@ -460,6 +466,32 @@ def watch(reaper):
         # playing: redraw with every cava frame (or the title timer); paused: on change
         if changed.wait(1 / FPS if (playing or moving) else None):
             changed.clear()
+
+
+def remember(instance):
+    try:
+        with open(SHOWN) as f:
+            if f.read() == instance:
+                return
+    except OSError:
+        pass
+    with open(SHOWN, "w") as f:
+        f.write(instance)
+
+
+def target():
+    """The player the bar shows (if it still exists), else the usual order."""
+    try:
+        with open(SHOWN) as f:
+            shown = f.read().strip()
+    except OSError:
+        shown = ""
+    running = subprocess.run(["playerctl", "-l"], capture_output=True, text=True).stdout.split()
+    return shown if shown in running else PLAYERS
+
+
+def ctl(*cmd):
+    subprocess.run(["playerctl", "-p", target(), *cmd])
 
 
 def lua_table(**kw):
@@ -558,19 +590,19 @@ def quit_spotify():
 
 def menu():
     """Right click menu, the tray stand-in (Spotify has no tray icon on Linux)."""
-    status = subprocess.run(["playerctl", "-p", PLAYERS, "status"],
+    player = target()
+    status = subprocess.run(["playerctl", "-p", player, "status"],
                             capture_output=True, text=True).stdout.strip()
     rows = [("\U000F03E4  " + T("music.pause") if status == "Playing" else "\U000F040A  " + T("music.play"),
-             lambda: subprocess.run(["playerctl", "-p", PLAYERS, "play-pause"])),
-            ("\U000F04AD  " + T("music.next"), lambda: subprocess.run(["playerctl", "-p", PLAYERS, "next"])),
-            ("\U000F04AE  " + T("music.previous"),
-             lambda: subprocess.run(["playerctl", "-p", PLAYERS, "previous"])),
+             lambda: ctl("play-pause")),
+            ("\U000F04AD  " + T("music.next"), lambda: ctl("next")),
+            ("\U000F04AE  " + T("music.previous"), lambda: ctl("previous")),
             ("\U000F05AF  " + T("music.show_hide"), show)]
     if subprocess.run(["pgrep", "-x", "spotify"], stdout=subprocess.DEVNULL).returncode == 0:
         rows.append(("\U000F0156  " + T("music.quit"), quit_spotify))
     # bound to on-click-right-release: the menu closes when focus leaves it,
     # so it must only open after the right click (touchpad: two-finger press) is let go
-    meta = subprocess.run(["playerctl", "-p", PLAYERS, "metadata", "--format",
+    meta = subprocess.run(["playerctl", "-p", player, "metadata", "--format",
                            "\x1f".join("{" * 2 + f + "}" * 2 for f in ("title", "artist"))],
                           capture_output=True, text=True).stdout.strip()
     song = "  ·  ".join(x for x in meta.split("\x1f") if x)     # title · artist
@@ -589,6 +621,8 @@ if __name__ == "__main__":
         hide()
     elif args == ["menu"]:
         menu()
+    elif args[:1] == ["ctl"] and len(args) == 2:
+        ctl(args[1])
     elif args[:1] == ["part"] and len(args) == 2:
         part(args[1])
     elif args == ["ensure"]:
