@@ -44,7 +44,7 @@ BIN = os.path.expanduser("~/.local/bin/")
 CSS = Path.home() / ".config/popups/style.css"
 WIDTH = 396
 REFRESH_MS = 2000
-REST = 0.15     # s a volume slider must rest before its feedback tick
+REST = 0.08     # s a volume slider must rest before its feedback tick
 TICK_SOUND = os.path.expanduser("~/.local/share/sounds/slate/tick.oga")
 
 I_WIFI, I_WIFI_OFF = "\U000F05A9", "\U000F05AA"

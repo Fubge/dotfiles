@@ -39,7 +39,7 @@ I_HEADSET, I_WEBCAM = "\U000F02CE", "\U000F05A0"       # mic of a headset / of a
 I_APP = "\U000F075A"                                  # music note: app without icon
 I_MIXER = "\U000F062E"                                 # sliders
 NOISY = 0.6     # s after a drag in which PipeWire's echo does not move the slider
-REST = 0.15     # s a volume slider must rest before its feedback tick
+REST = 0.08     # s a volume slider must rest before its feedback tick
 TICK_SOUND = os.path.expanduser("~/.local/share/sounds/slate/tick.oga")   # assets/make-sounds.py
 # names that belong to an audio library, not to the app (Discord's voice
 # module is Google's WebRTC engine and says so): show the program instead
