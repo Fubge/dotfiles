@@ -12,7 +12,7 @@ sink=@DEFAULT_AUDIO_SINK@
 source=@DEFAULT_AUDIO_SOURCE@
 
 # Volume keys are silent (the pill shows the level). Only "up" at 100 % gives a
-# soft bump: it does not go further (once per hold: at most every 0.6 s).
+# soft low note: it does not go further (at most every 0.25 s).
 # Sound: assets/make-sounds.py
 at_max() {
     local v
@@ -23,8 +23,8 @@ at_max() {
 limit() {
     local last=0 now=${EPOCHREALTIME/[.,]/}
     { read -r last <"$run/osd.limit"; } 2>/dev/null
+    (( now - last < 250000 )) && return   # a held key would rattle
     echo "$now" >"$run/osd.limit"
-    (( now - last < 600000 )) && return
     pw-play --media-role event "$HOME/.local/share/sounds/slate/limit.oga" >/dev/null 2>&1 &
 }
 
