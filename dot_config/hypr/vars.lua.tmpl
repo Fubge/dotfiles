@@ -45,7 +45,8 @@ local portalReady = "busctl --user call org.freedesktop.portal.Desktop /org/free
 -- window quits with its last window. Wait (up to 5 s) for the server's socket.
 local kittyReady = "for i in $(seq 50); do ss -xl | grep -q @kitty-ipc- && break; sleep 0.1; done"
 M.startup = {
-    { workspace = 2, cmd = "sh -c '" .. portalReady .. "; exec " .. M.browser .. "'", class = "vivaldi" },
+    -- vivaldi-prefs: settings that only stick while Vivaldi is closed
+    { workspace = 2, cmd = "sh -c '" .. portalReady .. "; " .. M.bin .. "vivaldi-prefs; exec " .. M.browser .. "'", class = "vivaldi" },
     { workspace = 3, cmd = "sh -c '" .. kittyReady .. "; exec " .. M.terminal .. " nvim'", class = "kitty" },
 }
 -- Started out of sight: Spotify's window rule puts it on special:music, which
