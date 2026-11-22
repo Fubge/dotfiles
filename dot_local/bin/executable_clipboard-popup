@@ -10,7 +10,8 @@ History: cliphist (filled by `wl-paste --watch cliphist store`, hypr/vars.lua),
 read again on every show. Rows: an accent icon by kind (text, link, path,
 color, image) and a status line under it (not for plain text); images get a thumbnail, hex colors
 a swatch. Typing filters. Enter or a click copies the entry (it moves to the
-top) and closes; Delete or the x on a row removes it; "Clear history" asks
+top), closes and pastes it into the window behind (Ctrl+V, in terminals
+Ctrl+Shift+V); Shift+Enter only copies; Delete or the x on a row removes it; "Clear history" asks
 once more. Look: ~/.config/popups/style.css (sections "menu" and "clipboard").
 """
 import os
@@ -31,6 +32,23 @@ THUMB = (LEAD, 30)   # image preview size
 BINARY = re.compile(r"\[\[ binary data (\S+ \S+) (\w+) (\d+x\d+) \]\]")
 COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 URL = re.compile(r"(?:https?|ftp)://\S+|www\.\S+")
+
+# copy the entry, then paste it into the window that had focus before the
+# popup ($2 = 1): Hyprland sends it Ctrl+V (terminals: Ctrl+Shift+V). Wayland
+# only hands the clipboard to the focused window, so wait until focus is back
+# (the popup closed) and wl-copy owns the selection.
+PASTE = r"""
+printf "%s" "$1" | cliphist decode | wl-copy
+[ "$2" = 1 ] || exit 0
+sleep 0.15
+cls=$(hyprctl activewindow -j | jq -r '.class // empty')
+[ -n "$cls" ] || exit 0
+case "$cls" in
+    kitty|*kitty*|foot*|Alacritty|*wezterm*|*ghostty*) mods="CTRL SHIFT" ;;
+    *) mods="CTRL" ;;
+esac
+hyprctl dispatch "hl.dsp.send_shortcut({mods = \"$mods\", key = \"V\"})" >/dev/null
+"""
 
 I_TEXT, I_LINK, I_PATH, I_IMAGE, I_COLOR = "\U000F09A8", "\U000F0337", "\U000F024B", "\U000F02E9", "\U000F0266"
 I_SEARCH, I_CLOSE, I_TRASH = "\U000F0349", "\U000F0156", "\U000F0A7A"
@@ -203,9 +221,9 @@ def build():
                 self.select(shown[0])
 
         # ------------------------------------------------------------ actions
-        def copy(self, row):
+        def copy(self, row, paste=True):
             # wl-copy stays around to serve the data: start it on its own
-            subprocess.Popen(["sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", row.line],
+            subprocess.Popen(["sh", "-c", PASTE, "sh", row.line, "1" if paste else "0"],
                              start_new_session=True)
             self.close()
 
@@ -302,7 +320,7 @@ def build():
                 self.move(-1)
             elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
                 if row and row in self.visible_rows():
-                    self.copy(row)
+                    self.copy(row, paste=not state & Gdk.ModifierType.SHIFT_MASK)
             elif keyval == Gdk.KEY_Delete and self.entry.get_position() >= len(self.entry.get_text()):
                 # Delete at the end of the search text (nothing to delete there): the row
                 if row and row in self.visible_rows():
