@@ -51,7 +51,12 @@ general {{
     # own scope via uwsm-app: a child of hypridle would die with it when
     # idle-config restarts hypridle (charger plugged in while locked)
     lock_cmd         = pidof hyprlock || uwsm-app -- hyprlock
-    before_sleep_cmd = loginctl lock-session; hyprctl dispatch 'hl.dsp.submap("wake")'
+    # going to sleep: start hyprlock itself without the fade-in and without
+    # waiting for the screenshot, and hold the sleep until the session is
+    # locked (inhibit_sleep 3). Otherwise the laptop froze mid fade-in and woke
+    # up showing the desktop for a few seconds before the lock screen came.
+    before_sleep_cmd = pidof hyprlock || uwsm-app -- hyprlock --no-fade-in --immediate-render; hyprctl dispatch 'hl.dsp.submap("wake")'
+    inhibit_sleep    = 3
     # the key that woke the laptop is swallowed by the "wake" submap (binds.lua);
     # after 2 s keys go to the lock screen again (woken by opening the lid)
     after_sleep_cmd  = hyprctl dispatch 'hl.dsp.dpms({{action = "on"}})'; sleep 2; hyprctl dispatch 'hl.dsp.submap("reset")'
