@@ -6,8 +6,10 @@
                      Right after login it first types a greeting
                      ("Guten Abend, Raphael"), once per session
   bar-flair wifi     next to the network icon: the Wi-Fi name types itself in
-                     when a connection comes up ("offline" when it drops),
-                     stays a few seconds and is erased again
+                     when you join a different network ("offline" when it is
+                     gone for 15 s), stays a few seconds and is erased again.
+                     The first connection after login and coming back to the
+                     same network (wake from standby) stay quiet
 """
 import json
 import os
@@ -40,6 +42,7 @@ NAMES = [
 ]
 MAX_LEN = 16             # longer names end in "…": the left pill must not reach the clock
 WIFI_HOLD = 4.0          # seconds the Wi-Fi name stays before it is erased
+WIFI_OFFLINE_AFTER = 15  # seconds without Wi-Fi before "offline" shows
 GREET_HOLD = 4.0         # seconds the login greeting stays
 
 changed = threading.Event()
@@ -142,15 +145,33 @@ def wifi_name():
 
 def wifi():
     tw = Typewriter()
+    # "last": the network last connected to. Coming back to it (login, wake
+    # from standby, a short drop) is not news, only a different network is.
     state = {"name": wifi_name(), "hide_at": None}
+    state["last"] = state["name"]
+
+    def show(text):
+        tw.set(text)
+        state["hide_at"] = None
+        changed.set()
+
+    def gone():
+        # only a drop that lasts says "offline" (sleep drops it for a moment)
+        if not state["name"]:
+            show("offline")
 
     def check():
         name = wifi_name()
-        if name != state["name"]:
-            state["name"] = name
-            tw.set(name or "offline")
-            state["hide_at"] = None
-            changed.set()
+        if name == state["name"]:
+            return
+        state["name"] = name
+        if not name:
+            threading.Timer(WIFI_OFFLINE_AFTER, gone).start()
+            return
+        prev, state["last"] = state["last"], name
+        # back after "offline" showed, or a different network than before
+        if tw.target == "offline" or (prev and name != prev):
+            show(name)
 
     def listen():
         while True:
