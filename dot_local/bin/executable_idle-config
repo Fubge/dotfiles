@@ -58,7 +58,9 @@ general {{
     before_sleep_cmd = pidof hyprlock || uwsm-app -- hyprlock --no-fade-in --immediate-render; hyprctl dispatch 'hl.dsp.submap("wake")'
     inhibit_sleep    = 3
     # the key that woke the laptop is swallowed by the "wake" submap (binds.lua);
-    # after 2 s keys go to the lock screen again (woken by opening the lid)
+    # after 2 s keys go to the lock screen again (woken by opening the lid).
+    # The "off" listener below must not end the submap earlier: opening the lid
+    # counts as activity ~0.4 s after resume, before the wake key arrives
     after_sleep_cmd  = hyprctl dispatch 'hl.dsp.dpms({{action = "on"}})'; sleep 2; hyprctl dispatch 'hl.dsp.submap("reset")'
 }}
 """
@@ -78,12 +80,14 @@ listener {{
 }}
 """,
     # in the submap "wake" (binds.lua) the key that wakes it only turns the
-    # screen on and is not typed into the password field
+    # screen on and is not typed into the password field. Activity that is no
+    # key (mouse, lid, the screen coming back after sleep) ends the submap only
+    # 2 s later: a key pressed meanwhile is still just the wake key
     "off": """
 listener {{
     timeout    = {t}
     on-timeout = hyprctl dispatch 'hl.dsp.submap("wake")'; hyprctl dispatch 'hl.dsp.dpms({{action = "off"}})'
-    on-resume  = hyprctl dispatch 'hl.dsp.dpms({{action = "on"}})'; hyprctl dispatch 'hl.dsp.submap("reset")'
+    on-resume  = hyprctl dispatch 'hl.dsp.dpms({{action = "on"}})'; sleep 2; hyprctl dispatch 'hl.dsp.submap("reset")'
 }}
 """,
     "suspend": """
