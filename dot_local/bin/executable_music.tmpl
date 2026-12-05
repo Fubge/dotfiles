@@ -421,6 +421,8 @@ def watch(reaper):
             continue
         last_s = s
         active = s["status"] in ("Playing", "Paused")
+        if s["player"] == "spotify" and not fresh_spotify(s["status"]):
+            active = False      # last session's song, not loaded: show the tray icon
         spotify_idle = not active and s["player"] == "spotify" and s["status"]
         if not active:
             cava.running(False)
@@ -468,6 +470,27 @@ def watch(reaper):
             changed.clear()
 
 
+PLAYED = os.path.join(RUN, "spotify-played")   # pid of the Spotify that played
+
+
+def fresh_spotify(status):
+    """Has this Spotify played anything since it started? A freshly started
+    Spotify reports last session's song as "Paused", but nothing is loaded:
+    play does nothing until a song is picked in its window. The bar then shows
+    only the tray icon, not that stale title."""
+    pid = subprocess.run(["pgrep", "-ox", "spotify"], capture_output=True, text=True).stdout.strip()
+    try:
+        with open(PLAYED) as f:
+            played = f.read().strip()
+    except OSError:
+        played = ""
+    if status == "Playing" and pid and pid != played:
+        with open(PLAYED, "w") as f:
+            f.write(pid)
+        played = pid
+    return bool(pid) and pid == played
+
+
 def remember(instance):
     try:
         with open(SHOWN) as f:
@@ -491,7 +514,23 @@ def target():
 
 
 def ctl(*cmd):
-    subprocess.run(["playerctl", "-p", target(), *cmd])
+    player = target()
+    def status():
+        return subprocess.run(["playerctl", "-p", player, "status"],
+                              capture_output=True, text=True).stdout.strip()
+    starting = cmd[0] in ("play", "play-pause") and status() != "Playing"
+    subprocess.run(["playerctl", "-p", player, *cmd])
+    if not starting or not player.startswith("spotify"):
+        return
+    # Spotify without a loaded song (just started) ignores play: open its
+    # window instead, so a click on play is never just nothing
+    for _ in range(10):
+        time.sleep(0.15)
+        if status() == "Playing":
+            return
+    win = spotify_window()
+    if not (win and music_shown()):
+        show()
 
 
 def lua_table(**kw):
