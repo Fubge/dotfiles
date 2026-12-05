@@ -98,6 +98,7 @@ def build():
             self.open = None        # paired device whose actions are shown
             self.confirm = None     # paired device whose "Forget" was clicked once
             self.repair = None      # (address, name): pair it again once it shows up
+            self.seen = {}          # found device path -> place in the search list
             self.was_powered = False
             self.shape = None
             self.timer = None
@@ -396,7 +397,16 @@ def build():
                     row["rssi"] = d("RSSI", -999)
                     found.append(row)
             paired.sort(key=lambda r: (not r["connected"], r["name"].lower()))
-            found.sort(key=lambda r: -r["rssi"])
+            # Found devices keep their place: sorting by signal made the list
+            # jump around while you aimed at a row (RSSI changes all the time).
+            # The ones found in the first moment come strongest first, later
+            # ones go below.
+            if not self.searching:
+                self.seen = {r["path"]: n for n, r in enumerate(found)
+                             if r["path"] in self.seen}
+            for r in sorted(found, key=lambda r: -r["rssi"]):
+                self.seen.setdefault(r["path"], len(self.seen))
+            found.sort(key=lambda r: self.seen[r["path"]])
 
             state = ("none" if ad is None else "off" if not powered else "on",
                      bool(self.searching), self.open, self.confirm, self.repair,
@@ -409,6 +419,10 @@ def build():
             focused = self.get_focus()
             refocus = getattr(focused, "bt_key", None) if focused else None
 
+            # a newly found device must not throw the list back to the top
+            old_scroll = getattr(self, "found_scroll", None)
+            scrolled = old_scroll.get_vadjustment().get_value() if old_scroll else 0
+            self.found_scroll = None
             while child := self.body.get_first_child():
                 self.body.remove(child)
             if ad is None:
@@ -444,6 +458,9 @@ def build():
                 GLib.timeout_add(30, lambda: resident.fit(self, APP, WIDTH) and False)  # ...shrink
                 if refocus:
                     self.focus_key(refocus)
+            if scrolled and self.found_scroll:
+                adj = self.found_scroll.get_vadjustment()
+                GLib.idle_add(lambda: adj.set_value(scrolled) and False)
             return False
 
         def focus_key(self, key):
@@ -471,6 +488,7 @@ def build():
                                         css_classes=["found"])
             scroll.set_min_content_height(height)
             scroll.set_max_content_height(height)
+            self.found_scroll = scroll
             return scroll
 
         def section(self, text, busy=False):
