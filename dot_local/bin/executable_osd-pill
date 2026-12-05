@@ -175,6 +175,8 @@ def build():
             self.rev.set_child(box)
             self.set_child(self.rev)
 
+            self.monitor = None
+            Gdk.Display.get_default().get_monitors().connect("items-changed", self.on_monitors)
             self.kind = None
             self.shown = None             # last reading on screen
             self.frac = 0.0               # where the fill is drawn now
@@ -207,9 +209,23 @@ def build():
             gmons = Gdk.Display.get_default().get_monitors()
             for i in range(gmons.get_n_items()):
                 m = gmons.get_item(i)
-                if m.get_connector() == name:
-                    Layer.set_monitor(self, m)
+                if m.get_connector() == name and m.is_valid():
+                    if m is not self.monitor:
+                        self.monitor = m
+                        Layer.set_monitor(self, m)
                     return
+
+        def on_monitors(self, gmons, *_a):
+            """A screen went away (Dell unplugged, lid): never keep the
+            surface bound to a removed output, let the compositor pick."""
+            alive = [gmons.get_item(i) for i in range(gmons.get_n_items())]
+            if self.monitor is not None and (self.monitor not in alive
+                                             or not self.monitor.is_valid()):
+                self.monitor = None
+                if self.get_visible():
+                    self.rev.set_reveal_child(False)
+                    self.set_visible(False)
+                Layer.set_monitor(self, None)
 
         # -- showing a value
         def show(self, kind):

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # osd WHAT [HOW]: change volume / brightness and show the pill (~/.local/bin/osd-pill)
-#   osd volume up|down|mute     default output (up also unmutes)
+#   osd volume up|down|mute     default output (up and down unmute, like
+#                               on Windows and macOS)
 #   osd mic mute                default input
 #   osd brightness up|down      screen, perceived steps like the slider (-e2)
 #   osd wake                    keep the output awake for a moment (sliders)
@@ -42,7 +43,7 @@ wake() {
 
 case "$1 ${2-}" in
 "volume up")      wake; at_max && limit; wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
-"volume down")    wake; wpctl set-volume $sink 5%- ;;
+"volume down")    wake; wpctl set-mute $sink 0; wpctl set-volume $sink 5%- ;;
 "volume mute")    wake; wpctl set-mute $sink toggle ;;
 "wake ")          wake; exit 0 ;;
 "mic mute")       wpctl set-mute $source toggle ;;
@@ -55,4 +56,18 @@ pid=
 { read -r pid <"$run/osd.pid"; } 2>/dev/null
 if [[ -p $run/osd.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
     echo "$1" >"$run/osd.fifo"
+elif [[ -n ${WAYLAND_DISPLAY-} ]]; then
+    # The pill is gone (it died once after a screen change and stayed away for
+    # days): start it again and hand it this change as soon as it listens
+    rm -f "$run/osd.pid"
+    setsid -f "$HOME/.local/bin/osd-pill" >/dev/null 2>&1
+    (
+        for _ in {1..40}; do
+            sleep 0.05
+            { read -r pid <"$run/osd.pid"; } 2>/dev/null || continue
+            [[ -p $run/osd.fifo ]] || continue
+            timeout 2 sh -c 'echo "$1" >"$2"' _ "$1" "$run/osd.fifo"
+            break
+        done
+    ) &
 fi
