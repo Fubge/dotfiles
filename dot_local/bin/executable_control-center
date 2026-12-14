@@ -22,7 +22,8 @@ A round button switches (Wi-Fi radio, Bluetooth power, do not disturb, night
 light), the rest of a row opens its popup (Wi-Fi, Bluetooth) or starts the
 action (TV: Network Displays via ~/.local/bin/cast, screenshots and the
 color picker via ~/.local/bin/shot). The window closes first, so a
-screenshot never shows it. The states refresh every 2 s while it is open.
+screenshot never shows it. The states refresh every 2 s while it is open;
+the sound slider follows volume changes (keys, other apps) right away.
 """
 import os
 import shutil
@@ -130,6 +131,8 @@ def build():
             self.pending_light = None
             self.last_tick = None
             self.moved_at = 0.0       # last slider drag: don't refresh under the finger
+            self.vol_timer = None
+            threading.Thread(target=self.follow_volume, daemon=True).start()
 
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["cc-box"])
             box.append(lbl(T("cc.title"), "menu-title"))
@@ -302,6 +305,44 @@ def build():
             threading.Thread(target=lambda: GLib.idle_add(self.show_states, read_states()),
                              daemon=True).start()
 
+        def follow_volume(self):
+            """pactl subscribe: the volume keys move the slider at once, not
+            only at the next 2 s refresh."""
+            while True:
+                proc = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, text=True)
+                for line in proc.stdout:
+                    if "on sink #" in line or "on server" in line:
+                        GLib.idle_add(self.volume_soon)
+                time.sleep(2)        # PipeWire restarted: subscribe again
+
+        def volume_soon(self):
+            if self.get_visible() and self.vol_timer is None:
+                self.vol_timer = GLib.timeout_add(30, self.read_volume)
+            return False
+
+        def read_volume(self):
+            self.vol_timer = None
+
+            def work():
+                vol = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]).split()
+                try:
+                    s = {"volume": round(float(vol[1]) * 100), "muted": "[MUTED]" in vol}
+                except (IndexError, ValueError):
+                    return
+                GLib.idle_add(self.show_volume, s)
+            threading.Thread(target=work, daemon=True).start()
+            return False
+
+        def show_volume(self, s):
+            if s["volume"] is not None and time.monotonic() - self.moved_at > 1.5:
+                self.loading = True
+                self.vol.set_value(min(100, s["volume"]))
+                self.loading = False
+                self.muted = s["muted"]
+                self.vol_labels()
+            return False
+
         def show_states(self, s):
             self.set_on(self.wifi, s["wifi_on"], (I_WIFI, I_WIFI_OFF))
             self.wifi.status.set_text(s["wifi"])
@@ -310,12 +351,7 @@ def build():
             live = s["cast"] == "live"
             self.set_on(self.cast, live, (I_CAST_LIVE, I_CAST))
             self.cast.status.set_text(T("cc.tv_" + s["cast"]))
-            if s["volume"] is not None and time.monotonic() - self.moved_at > 1.5:
-                self.loading = True
-                self.vol.set_value(min(100, s["volume"]))
-                self.loading = False
-                self.muted = s["muted"]
-                self.vol_labels()
+            self.show_volume(s)
             return False
 
         # ------------------------------------------------------------ actions
