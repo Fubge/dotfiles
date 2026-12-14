@@ -6,7 +6,12 @@
     osd-pill quit     stop the running one
 
 The keys go through ~/.local/bin/osd, which changes the value and writes one
-word (volume / mic / brightness) into $XDG_RUNTIME_DIR/osd.fifo. The keyboard
+word (volume / mic / brightness) into $XDG_RUNTIME_DIR/osd.fifo. The volume
+keys are faster: osd only writes volume-up / volume-down / volume-mute, and
+the pill changes it itself from the level it keeps (Sink below), shows the new
+one at once and lets wpctl catch up in the background. Asking wpctl first (and
+spawning it twice more to read it back) put ~150 ms, on battery much more,
+between the key and the pill. The keyboard
 light is changed by the firmware (Fn+Space): its LED's brightness_hw_changed
 file wakes us up (poll PRI), so only real key presses show, not the slider in
 the brightness popup.
@@ -22,6 +27,8 @@ import os
 import signal
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 LAYER_SHELL = "/usr/lib/libgtk4-layer-shell.so"
@@ -87,6 +94,98 @@ def sink_name():
     return name or T("sound.output"), head
 
 
+class Sink:
+    """The default output as the pill knows it: level, mute, name. Read in the
+    background (at start and after every change pactl reports), changed by the
+    keys right here, written to PipeWire by one worker thread (only the newest
+    value: a held key does not queue up wpctl calls)."""
+    OWN_S = 1.0        # after our own change, do not read the level back
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.pct = None
+        self.muted = False
+        self.name, self.head = T("sound.output"), False
+        self.own_at = 0.0
+        self.limit_at = 0.0
+        self.dirty = threading.Event()
+        self.stale = threading.Event()
+        self.stale.set()
+        for target in (self.reader, self.follow, self.writer):
+            threading.Thread(target=target, daemon=True).start()
+
+    def read(self):
+        pct, muted = wpctl_volume("@DEFAULT_AUDIO_SINK@")
+        name, head = sink_name()
+        with self.lock:
+            self.name, self.head = name, head
+            if self.pct is None or time.monotonic() - self.own_at > self.OWN_S:
+                self.pct, self.muted = pct, muted
+
+    def reader(self):
+        while True:
+            self.stale.wait()
+            time.sleep(0.1)            # a burst of events: read once
+            self.stale.clear()
+            self.read()
+
+    def follow(self):
+        while True:
+            proc = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True)
+            for line in proc.stdout:
+                if "on sink #" in line or "on server" in line:
+                    self.stale.set()
+            time.sleep(2)              # PipeWire restarted: subscribe again
+
+    def writer(self):
+        while True:
+            self.dirty.wait()
+            self.dirty.clear()
+            with self.lock:
+                pct, muted = self.pct, self.muted
+            subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{pct}%"])
+            subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if muted else "0"])
+
+    def change(self, how):
+        """Key press: up / down (both unmute, like Windows and macOS), mute."""
+        if self.pct is None:
+            self.read()
+        with self.lock:
+            if how == "up":
+                if self.pct >= 100:
+                    self.limit()
+                self.pct, self.muted = min(100, self.pct + 5), False
+            elif how == "down":
+                self.pct, self.muted = max(0, self.pct - 5), False
+            elif how == "mute":
+                self.muted = not self.muted
+            self.own_at = time.monotonic()
+        self.dirty.set()
+
+    def limit(self):
+        """Up at 100 %: a soft low note, it goes no further (at most every 0.25 s)."""
+        now = time.monotonic()
+        if now - self.limit_at < 0.25:
+            return
+        self.limit_at = now
+        subprocess.Popen(["pw-play", "--media-role", "event", "--latency", "15ms",
+                          os.path.expanduser("~/.local/share/sounds/slate/limit.oga")],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def reading(self):
+        with self.lock:
+            pct, muted, name, head = self.pct or 0, self.muted, self.name, self.head
+        return volume_reading(pct, muted, name, head)
+
+
+def volume_reading(pct, muted, name, head):
+    icon = I_MUTED if muted or pct == 0 else (
+        I_HEADPHONES if head else I_VOL[0 if pct < 34 else 1 if pct < 67 else 2])
+    return dict(icon=icon, name=name, value=T("osd.muted") if muted else f"{pct}%",
+                fraction=pct / 100, muted=muted, steps=0)
+
+
 def screen_percent():
     c = int((BACKLIGHT / "brightness").read_text())
     m = int((BACKLIGHT / "max_brightness").read_text())
@@ -98,15 +197,17 @@ def kbd_level():
     return int((KBD / "brightness").read_text()), int((KBD / "max_brightness").read_text())
 
 
+SINK = None             # Sink, made in main() (not for "osd-pill quit")
+
+
 def reading(kind):
     """What the pill shows: dict(icon, name, value, fraction, muted, steps)."""
-    if kind == "volume":
+    if kind.startswith("volume-") and SINK:
+        SINK.change(kind.split("-", 1)[1])
+        return SINK.reading()
+    if kind.startswith("volume"):
         pct, muted = wpctl_volume("@DEFAULT_AUDIO_SINK@")
-        name, head = sink_name()
-        icon = I_MUTED if muted or pct == 0 else (
-            I_HEADPHONES if head else I_VOL[0 if pct < 34 else 1 if pct < 67 else 2])
-        return dict(icon=icon, name=name, value=T("osd.muted") if muted else f"{pct}%",
-                    fraction=pct / 100, muted=muted, steps=0)
+        return volume_reading(pct, muted, *sink_name())
     if kind == "mic":
         pct, muted = wpctl_volume("@DEFAULT_AUDIO_SOURCE@")
         return dict(icon=I_MIC_OFF if muted else I_MIC, name=T("osd.mic"),
@@ -235,6 +336,7 @@ def build():
                 r = None
             if not r:
                 return
+            kind = kind.split("-", 1)[0]    # volume-up shows as volume
             fresh = not self.get_visible() or not self.rev.get_reveal_child()
             if fresh:
                 self.follow_focus()
@@ -356,8 +458,9 @@ def watch_fifo(pill, GLib):
             words = os.read(fd, 4096).decode(errors="replace").split()
         except BlockingIOError:
             return GLib.SOURCE_CONTINUE
-        # key repeat may pile up a few: read each kind once
-        for w in dict.fromkeys(words):
+        # key repeat may pile up a few: read each kind once (volume steps
+        # all count: each one is a change)
+        for w in words if any(x.startswith("volume-") for x in words) else dict.fromkeys(words):
             pill.show(w)
         return GLib.SOURCE_CONTINUE
     GLib.unix_fd_add_full(GLib.PRIORITY_DEFAULT, fd, GLib.IOCondition.IN, on_data)
@@ -411,6 +514,8 @@ def main():
     Gtk.init()
     pill = build()
     if not demo:
+        global SINK
+        SINK = Sink()
         watch_fifo(pill, GLib)
         watch_kbd(pill, GLib)
     loop = GLib.MainLoop()

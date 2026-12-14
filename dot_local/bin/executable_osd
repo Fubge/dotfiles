@@ -7,7 +7,8 @@
 #   osd wake                    keep the output awake for a moment (sliders)
 # The key binds (hypr/binds.lua) call this. The change itself happens here, so
 # the keys keep working when the pill daemon is not running; the daemon only
-# gets told what to show (one word into its FIFO, ~1 ms).
+# gets told what to show (one word into its FIFO, ~1 ms). Volume is the
+# exception: with the pill running, the pill changes it (faster, see below).
 set -uo pipefail
 run=${XDG_RUNTIME_DIR:-/tmp}
 sink=@DEFAULT_AUDIO_SINK@
@@ -41,6 +42,18 @@ wake() {
     echo $! >"$run/osd.wake"
 }
 
+# The pill is running: it changes the volume itself (it knows the level, shows
+# the new one at once, wpctl follows in its background; ~/.local/bin/osd-pill)
+pid=
+{ read -r pid <"$run/osd.pid"; } 2>/dev/null
+pill=
+[[ -p $run/osd.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null && pill=1
+if [[ -n $pill && $1 == volume && ${2-} =~ ^(up|down|mute)$ ]]; then
+    echo "volume-$2" >"$run/osd.fifo"
+    wake
+    exit 0
+fi
+
 case "$1 ${2-}" in
 "volume up")      wake; at_max && limit; wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
 "volume down")    wake; wpctl set-mute $sink 0; wpctl set-volume $sink 5%- ;;
@@ -52,9 +65,7 @@ case "$1 ${2-}" in
 *) sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
 
-pid=
-{ read -r pid <"$run/osd.pid"; } 2>/dev/null
-if [[ -p $run/osd.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
+if [[ -n $pill ]]; then
     echo "$1" >"$run/osd.fifo"
 elif [[ -n ${WAYLAND_DISPLAY-} ]]; then
     # The pill is gone (it died once after a screen change and stayed away for
