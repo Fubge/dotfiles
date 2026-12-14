@@ -290,14 +290,107 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Games: Steam games (steam_app_*) and gamescope open fullscreen on
--- workspace 5 (never tiled next to the launcher, no bar), may tear (lower
--- latency) and skip animations.
+-- Games: open fullscreen on workspace 5 (never tiled next to the launcher, no
+-- bar), may tear (lower latency) and skip animations. Proton games and
+-- gamescope are known by class. Native Linux games have any class (Northgard:
+-- "hl"), so they are known by HOW they run, like game-watch does it: a parent
+-- process is a game launcher. They get the tag "game" before they map, so the
+-- hooks below place them at full size right as they map (resizing a game
+-- later leaves cutscenes and menus in the old layout).
+local LAUNCHERS = {
+    steam = true, reaper = true, ["modrinth-app"] = true, lutris = true, ["umu-run"] = true,
+    gamescope = true, heroic = true, itch = true, prismlauncher = true, bottles = true,
+}
+-- Windows of the launchers themselves are never games
+local NOT_GAMES = {
+    steam = true, steamwebhelper = true, ["modrinth-app"] = true, lutris = true,
+    ["net.lutris.lutris"] = true,
+}
+
+local function read(path)
+    local f = io.open(path)
+    if not f then
+        return nil
+    end
+    local s = f:read("a")
+    f:close()
+    return s
+end
+
+-- comm plus the base names of argv[0..1] (python3 /usr/bin/lutris -> lutris)
+local function proc_names(pid)
+    local names = {}
+    local comm = read("/proc/" .. pid .. "/comm")
+    if comm then
+        names[comm:gsub("%s+$", ""):lower()] = true
+    end
+    local n = 0
+    for arg in (read("/proc/" .. pid .. "/cmdline") or ""):gmatch("[^%z]+") do
+        names[(arg:match("[^/]+$") or arg):lower()] = true
+        n = n + 1
+        if n == 2 then
+            break
+        end
+    end
+    return names
+end
+
+local function parent(pid)
+    local stat = read("/proc/" .. pid .. "/stat") or ""
+    return tonumber(stat:match("%)%s+%S+%s+(%d+)")) or 0
+end
+
+local function started_by_launcher(win)
+    local pid = win.pid or 0
+    if pid <= 1 or NOT_GAMES[(win.class or ""):lower()] then
+        return false
+    end
+    for name in pairs(proc_names(pid)) do
+        if NOT_GAMES[name] then
+            return false
+        end
+    end
+    local p, depth = parent(pid), 0
+    while p > 1 and depth < 32 do
+        for name in pairs(proc_names(p)) do
+            if LAUNCHERS[name] then
+                return true
+            end
+        end
+        p, depth = parent(p), depth + 1
+    end
+    return false
+end
+
+hl.on("window.open_early", function(win)
+    if win and started_by_launcher(win) then
+        hl.dispatch(hl.dsp.window.tag({ window = win, tag = "+game" }))
+        hl.dispatch(hl.dsp.window.move({ window = win, workspace = 5, follow = true }))
+    end
+end)
+-- Fullscreen is ignored before the window maps: set it right after
+hl.on("window.open", function(win)
+    if not win or (win.fullscreen and win.fullscreen ~= 0) then
+        return
+    end
+    local tags = type(win.tags) == "table" and table.concat(win.tags, ",") or (win.tags or "")
+    if tags:find("game") then
+        hl.dispatch(hl.dsp.window.fullscreen({ window = win, mode = "fullscreen" }))
+    end
+end)
+
 hl.window_rule({
     name = "games",
     match = { class = "^(steam_app_.*|gamescope)$" },
     workspace = "5",
     fullscreen = true,
+    immediate = true,
+    no_anim = true,
+})
+-- Placement for tagged native games happens in the hooks above
+hl.window_rule({
+    name = "games_native",
+    match = { tag = "game" },
     immediate = true,
     no_anim = true,
 })
