@@ -34,15 +34,20 @@ Look (style: ~/.config/popups/style.css, section "notifications"):
 Mouse: left click runs the default action (or focuses the app's window); that
 and the action buttons take it out of the center's history too (and off the
 bell's unread count). The X and right click dismiss, middle click dismisses
-all; closed by hand they leave the center too, only timed out cards stay. Volume-style updates
+all; closed by hand they leave the center too, only timed out cards stay.
+Seen in the app: once a window of the app gets the focus (Discord opened), its
+notifications leave the center and the screen, like a chat marked as read.
+Volume-style updates
 (same id, or the same x-canonical-private-synchronous / x-dunst-stack-tag)
 change the card in place.
 """
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
+import threading
 import time
 
 LAYER_SHELL = "/usr/lib/libgtk4-layer-shell.so"
@@ -657,6 +662,42 @@ def main():
                 live[nid].dismiss(DISMISSED)
         invocation.return_value(None)
         changed()
+
+    def owns(cls, names):
+        """Is a window of this class the app behind a notification (app name or
+        desktop entry: "discord", "vivaldi" in "vivaldi-stable")?"""
+        return any(n and (n.lower() == cls or n.lower() in cls) for n in names)
+
+    def seen(cls):
+        """A window got the focus: its app's notifications are read."""
+        cls = cls.lower()
+        if not cls:
+            return False
+        gone = [i for i in state["items"] if owns(cls, (i["app"], i["entry"]))]
+        for item in gone:
+            forget(item["id"])
+        for card in [c for c in list(live.values()) + list(queue)
+                     if owns(cls, getattr(c, "names", ()))]:
+            card.dismiss(DISMISSED)
+        if gone:
+            changed()
+        return False
+
+    def follow_focus():
+        path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
+                            os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+        while True:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                    sock.connect(path)
+                    for line in sock.makefile(encoding="utf-8", errors="replace"):
+                        if line.startswith("activewindow>>"):
+                            cls = line[len("activewindow>>"):].split(",", 1)[0]
+                            GLib.idle_add(seen, cls)
+            except OSError:
+                pass
+            time.sleep(2)         # Hyprland restarted (or not there): try again
+    threading.Thread(target=follow_focus, daemon=True).start()
 
     def acquired(conn, _name):
         bus[0] = conn
