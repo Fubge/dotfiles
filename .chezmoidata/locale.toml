@@ -302,6 +302,8 @@ kill              = { de = "Wirklich schließen (auch Spotify)", en = "Really cl
 float             = { de = "Fenster schweben / kacheln", en = "Float / tile window" }
 fullscreen        = { de = "Vollbild", en = "Fullscreen" }
 master            = { de = "Hauptfenster", en = "Main window" }
+maximize          = { de = "Maximieren (Leiste bleibt)", en = "Maximize (bar stays)" }
+ratio             = { de = "Aufteilung: 30 / 40 / 50 / 60 / 70 % (←/→)", en = "Split: 30 / 40 / 50 / 60 / 70 % (←/→)" }
 focus             = { de = "Fenster fokussieren", en = "Focus window" }
 move              = { de = "Fenster verschieben", en = "Move window" }
 workspace         = { de = "Zur Arbeitsfläche", en = "Go to workspace" }

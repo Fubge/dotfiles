@@ -123,6 +123,58 @@ bind(mod .. " + SHIFT + X", hl.dsp.window.close(), S.kill)
 bind(mod .. " + F", hl.dsp.window.float({ action = "toggle" }), S.float)
 bind(mod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), S.fullscreen)
 bind(mod .. " + CTRL + Return", hl.dsp.layout("swapwithmaster master"), S.master)
+bind(mod .. " + Z", hl.dsp.window.fullscreen({ mode = "maximized" }), S.maximize)
+-- Split between main window and the rest: each press jumps to the next fixed
+-- share (one clean animation, apps redraw once) instead of small repeated steps
+local ratios = { 0.3, 0.4, 0.5, 0.6, 0.7 }
+local lastRatio = {} -- per workspace, kept 600 ms: presses arrive mid-animation
+local ratioPress = 0
+local function mainShare(ws)
+    local left, right, main
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.id == ws.id and not w.floating and not w.hidden and w.at and w.size then
+            local x1, x2 = w.at.x, w.at.x + w.size.x
+            left = left and math.min(left, x1) or x1
+            right = right and math.max(right, x2) or x2
+            if not main or x1 < main.at.x then
+                main = w
+            end
+        end
+    end
+    if not main or right <= left then
+        return nil
+    end
+    return main.size.x / (right - left)
+end
+local function stepRatio(dir)
+    return function()
+        local ws = hl.get_active_workspace()
+        if not ws then
+            return
+        end
+        local id = ws.id
+        local cur = lastRatio[id] or mainShare(ws) or 0.5
+        local pick = dir > 0 and ratios[#ratios] or ratios[1]
+        for i = 1, #ratios do
+            local r = dir > 0 and ratios[i] or ratios[#ratios + 1 - i]
+            if (dir > 0 and r > cur + 0.02) or (dir < 0 and r < cur - 0.02) then
+                pick = r
+                break
+            end
+        end
+        lastRatio[id] = pick
+        ratioPress = ratioPress + 1
+        local press = ratioPress
+        hl.timer(function()
+            if ratioPress == press then
+                lastRatio[id] = nil
+            end
+        end, { timeout = 600, type = "oneshot" })
+        hl.dispatch(hl.dsp.layout("mfact exact " .. pick))
+    end
+end
+bind(mod .. " + CTRL + right", stepRatio(1), S.ratio)
+bind(mod .. " + CTRL + left", stepRatio(-1))
 
 -- Focus and move with arrow keys (only the first gets a description: one
 -- line per group in the overview instead of four)
