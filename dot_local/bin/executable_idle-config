@@ -55,7 +55,11 @@ general {{
     # waiting for the screenshot, and hold the sleep until the session is
     # locked (inhibit_sleep 3). Otherwise the laptop froze mid fade-in and woke
     # up showing the desktop for a few seconds before the lock screen came.
-    before_sleep_cmd = pidof hyprlock || uwsm-app -- hyprlock --no-fade-in --immediate-render; hyprctl dispatch 'hl.dsp.submap("wake")'
+    # The submap comes first: uwsm-app waits until hyprlock exits, so after it
+    # the "wake" submap began only after unlocking and ate the next shortcut.
+    before_sleep_cmd = hyprctl dispatch 'hl.dsp.submap("wake")'; pidof hyprlock || uwsm-app -- hyprlock --no-fade-in --immediate-render
+    # unlocked: never stay in the "wake" submap (keys would only wake)
+    unlock_cmd       = hyprctl dispatch 'hl.dsp.submap("reset")'
     inhibit_sleep    = 3
     # the key that woke the laptop is swallowed by the "wake" submap (binds.lua);
     # after 2 s keys go to the lock screen again (woken by opening the lid).
