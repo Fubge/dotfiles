@@ -76,6 +76,29 @@ hl.on("window.active", function(active)
     end
 end)
 
+-- The dropdown terminal keeps the focus while it is shown (stay_focused), so a
+-- popup opened over it (SUPER+T, SUPER+V, ...) got none and keys went on into
+-- the terminal. Lift it while a popup is open; back once the terminal has the
+-- focus again (the popup closed)
+local function dropdown_keeps_focus(keep)
+    for _, w in ipairs(hl.get_windows()) do
+        if w.class == v.dropdown.class then
+            hl.dispatch(hl.dsp.window.set_prop({ window = w, prop = "stay_focused", value = keep and "1" or "0" }))
+        end
+    end
+end
+hl.on("window.open", function(win)
+    if win and is_popup(win) then
+        dropdown_keeps_focus(false)
+        hl.dispatch(hl.dsp.focus({ window = win }))
+    end
+end)
+hl.on("window.active", function(active)
+    if active and active.class == v.dropdown.class then
+        dropdown_keeps_focus(true)
+    end
+end)
+
 -- ...and on a click next to them. A click on the empty desktop moves no focus
 -- (no window.active above), so watch the mouse buttons themselves; the bind
 -- does not swallow the click. The bar is left out: its icons toggle popups
