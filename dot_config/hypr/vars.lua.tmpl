@@ -49,41 +49,56 @@ M.startup = {
     { workspace = 2, cmd = "sh -c '" .. portalReady .. "; " .. M.bin .. "vivaldi-prefs; exec " .. M.browser .. "'", class = "vivaldi" },
     { workspace = 3, cmd = "sh -c '" .. kittyReady .. "; exec " .. M.terminal .. " nvim'", class = "kitty" },
 }
+-- Login autostart comes in waves (autostart.lua): everything at once kept all
+-- cores above 90 % for many seconds after login on battery (power-saver).
+-- Now: the session essentials at once, the resident popups from 2 s on (a click
+-- before that starts the popup on demand), then the big apps one after another.
+-- `after` = seconds after login.
+
 -- Started out of sight: Spotify's window rule puts it on special:music, which
 -- would pop up over the desktop; `music hide` closes it again (SUPER+M shows it)
 M.hidden = {
-    { cmd = "spotify-launcher", class = "spotify", hide = M.bin .. "music hide" },
+    { after = 7, cmd = "spotify-launcher", class = "spotify", hide = M.bin .. "music hide" },
 }
+-- Session essentials, at once
 M.background = {
     "kitty -1 --start-as=hidden",         -- the kitty server every terminal window lives in (M.terminal)
     M.bin .. "notifications",             -- notification cards (replaces dunst)
     M.bin .. "osd-pill",                  -- volume / brightness pill (keys: ~/.local/bin/osd)
-    M.bin .. "discord-start",             -- workspace 7 without switching (rules.lua), bar-style tray icons
     "wl-paste --watch cliphist store",   -- clipboard history
     M.bin .. "game-watch",                -- GameMode for every game
-    M.bin .. "youtube-autostart",         -- YouTube app window on workspace 4 (rules.lua)
-    M.bin .. "claude-pad start",          -- Claude session waits hidden on special:claude
-    M.bin .. "pet-picker --hidden",       -- pet picker waits hidden, opens instantly
-    M.bin .. "brightness-popup --hidden", -- brightness slider, same
-    M.bin .. "list-menu-popup --hidden",  -- Claude / music right click menus, same
-    M.bin .. "sound-popup --hidden",      -- sound popup, same
-    M.bin .. "bluetooth-popup --hidden",  -- Bluetooth popup, same
-    M.bin .. "wifi-popup --hidden",       -- Wi-Fi popup, same
-    M.bin .. "power-popup --hidden",      -- power popup (battery, profile), same
-    M.bin .. "session-popup --hidden",    -- lock / reboot / shut down, same
-    M.bin .. "keybinds --hidden",         -- shortcut overview (SUPER+H), same
-    M.bin .. "clipboard-popup --hidden",  -- clipboard history (SUPER+V), same
-    M.bin .. "notification-center --hidden", -- notification history (SUPER+I), same
-    M.bin .. "task-popup --hidden",       -- new task for Claude (SUPER+T), same
-    M.bin .. "calendar-popup --hidden",   -- calendar (bar date, SUPER+K), same
-    M.bin .. "event-popup --hidden",      -- new event (SUPER+SHIFT+K), same
-    M.bin .. "timer-popup --hidden",      -- kitchen timers (SUPER+SHIFT+T); also rings them
-    M.bin .. "system-menu --hidden",      -- system menu / settings (SUPER+ALT+Space), same
-    M.bin .. "control-center --hidden",   -- control center (bar, top right), same
     M.bin .. "idle-config watch",         -- idle times follow the power source (charger / battery)
     M.bin .. "nightlight watch",          -- warmer colors in the evening (hyprsunset)
     M.bin .. "calendar-remind",           -- calendar reminders as notifications
-    "nextcloud --background",           -- file sync, tray icon only
+}
+-- Resident popups: wait hidden, open instantly. Started from `after` on, one
+-- every `step` seconds, most used first
+M.popups = {
+    after = 2, step = 0.2,
+    M.bin .. "control-center --hidden",   -- control center (bar, top right)
+    M.bin .. "sound-popup --hidden",      -- sound popup
+    M.bin .. "list-menu-popup --hidden",  -- Claude / music right click menus
+    M.bin .. "wifi-popup --hidden",       -- Wi-Fi popup
+    M.bin .. "bluetooth-popup --hidden",  -- Bluetooth popup
+    M.bin .. "calendar-popup --hidden",   -- calendar (bar date, SUPER+K)
+    M.bin .. "clipboard-popup --hidden",  -- clipboard history (SUPER+V)
+    M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
+    M.bin .. "timer-popup --hidden",      -- kitchen timers (SUPER+SHIFT+T); also rings them
+    M.bin .. "brightness-popup --hidden", -- brightness slider
+    M.bin .. "power-popup --hidden",      -- power popup (battery, profile)
+    M.bin .. "session-popup --hidden",    -- lock / reboot / shut down
+    M.bin .. "system-menu --hidden",      -- system menu / settings (SUPER+ALT+Space)
+    M.bin .. "task-popup --hidden",       -- new task for Claude (SUPER+T)
+    M.bin .. "event-popup --hidden",      -- new event (SUPER+SHIFT+K)
+    M.bin .. "keybinds --hidden",         -- shortcut overview (SUPER+H)
+    M.bin .. "pet-picker --hidden",       -- pet picker (claude-pad menu)
+}
+-- The big apps, one after another (Spotify: M.hidden above, at 7 s)
+M.later = {
+    { after = 5,  cmd = M.bin .. "claude-pad start" },   -- Claude session waits hidden on special:claude
+    { after = 12, cmd = M.bin .. "discord-start" },      -- workspace 7 without switching (rules.lua), bar-style tray icons
+    { after = 17, cmd = M.bin .. "youtube-autostart" },  -- YouTube app window on workspace 4 (rules.lua), 5 s after Vivaldi
+    { after = 26, cmd = "nextcloud --background" },      -- file sync, tray icon only
 }
 
 -- Look -----------------------------------------------------------------------
