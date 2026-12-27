@@ -7,7 +7,10 @@
 #                   While live it also lifts power-saver to balanced, see boost
 
 #   cast open    -> jump to Network Displays (workspace 6, hypr/rules.lua),
-#                   start it first if needed; there you pick the TV
+#                   start it first if needed; there you pick the TV.
+#                   Before that the home Wi-Fi moves to 2.4 GHz, see to_24
+#   cast back    -> runs in the background while on 2.4 GHz (started by open):
+#                   returns to the normal Wi-Fi once the TV is gone
 # A stream runs over a Wi-Fi Direct group, which shows up as its own network
 # interface (p2p-wlan0-0); that is how "live" is detected.
 # Network Displays asks the screen share portal for the picture as soon as it
@@ -19,6 +22,7 @@ class=org.gnome.NetworkDisplays
 autopick="${XDG_RUNTIME_DIR:-/tmp}/cast-autopick"
 # tooltip from the language file (.chezmoidata/locale.toml); line breaks stay
 # escaped, the text goes into JSON as is
+text() { jq -r --arg k "$1" '.[$k] // empty' ~/.config/popups/strings.json 2>/dev/null; }
 tip=$(jq -r '."cast.live" | gsub("\n"; "\\n")' ~/.config/popups/strings.json 2>/dev/null)
 [[ -n $tip && $tip != null ]] || tip="Streaming to the TV"
 icon_live=$'\U000F0119'
@@ -55,6 +59,85 @@ boost() {
     fi
 }
 
+# One Wi-Fi card, two channels: the home network on 5 GHz and the TV on 2.4 GHz
+# (Wi-Fi Direct may not start on 5 GHz here: "no IR") make the card hop back and
+# forth all the time, and the picture stutters. With the home network on 2.4 GHz
+# wpa_supplicant puts the TV on that same channel. So for the stream only:
+# a copy of the current profile, limited to 2.4 GHz. It lives in memory
+# (--temporary) and never connects by itself: after a reboot, a suspend or a
+# lost connection the normal profile takes over again.
+# Switching drops the Wi-Fi for a few seconds; only `cast open` ever does it.
+wifi24="${XDG_RUNTIME_DIR:-/tmp}/cast-wifi24"   # "<normal uuid> <copy uuid>"
+
+active_wifi() {   # uuid and device of the connected Wi-Fi
+    nmcli -t -f UUID,TYPE,DEVICE con show --active | awk -F: '$2 == "802-11-wireless" { print $1, $3; exit }'
+}
+say() { notify-send -a "TV" -i video-display -t 6000 "TV" "$(text "$1")"; }
+
+watch_back() {
+    systemctl --user is-active -q cast-wifi-back ||
+        systemd-run --user --quiet --collect --unit=cast-wifi-back "$HOME/.local/bin/cast" back
+}
+
+to_24() {
+    local uuid dev ssid copy freq
+    read -r uuid dev < <(active_wifi) || return 0
+    freq=$(iw dev "$dev" link | awk '/freq:/ { print int($2) }')
+    [[ -n $freq ]] && (( freq > 3000 )) || return 0   # already on 2.4 GHz
+    say cast.to24
+    # only when the same network is really there on 2.4 GHz
+    ssid=$(nmcli -g 802-11-wireless.ssid con show "$uuid")
+    if ! nmcli -g FREQ,SSID -e no dev wifi list ifname "$dev" --rescan yes |
+            SSID=$ssid awk '{ f = $1; sub(/^[0-9]+ MHz:/, "") } f < 3000 && $0 == ENVIRON["SSID"] { ok = 1 } END { exit !ok }'; then
+        say cast.no24
+        return 0
+    fi
+    # a leftover of an earlier run would only pile up
+    nmcli con delete id "cast 2.4 GHz" >/dev/null 2>&1
+    nmcli con clone --temporary uuid "$uuid" "cast 2.4 GHz" >/dev/null 2>&1 || { say cast.no24; return 0; }
+    copy=$(nmcli -g connection.uuid con show id "cast 2.4 GHz")
+    if nmcli con modify --temporary uuid "$copy" connection.autoconnect no \
+            802-11-wireless.band bg 802-11-wireless.bssid "" &&
+            nmcli -w 20 con up uuid "$copy" >/dev/null 2>&1; then
+        echo "$uuid $copy" >"$wifi24"
+        watch_back || to_normal   # nobody would switch back later
+    else
+        echo "$uuid $copy" >"$wifi24"
+        to_normal
+        say cast.no24
+    fi
+}
+
+to_normal() {
+    local uuid copy
+    read -r uuid copy <"$wifi24" || return 0
+    rm -f "$wifi24"
+    # already elsewhere (suspend, another network picked): leave that alone
+    if [[ $(active_wifi) == "$copy "* || -z $(active_wifi) ]]; then
+        nmcli -w 20 con up uuid "$uuid" >/dev/null 2>&1
+    fi
+    # if that failed, losing the copy makes NetworkManager connect by itself
+    nmcli con delete uuid "$copy" >/dev/null 2>&1
+}
+
+# Network Displays closed -> back after 30 s; still open without a TV -> after
+# 3 minutes (time to pick the TV, or to pick it again after a dropout)
+back() {
+    local idle=0
+    while [[ -e $wifi24 ]]; do
+        case $(state) in
+        live) idle=0 ;;
+        open) (( idle += 5 )) ;;
+        off) (( idle += 30 )) ;;   # 6 checks: it may just be starting
+        esac
+        # back on another network by itself (suspend, picked by hand): clean up
+        local now; now=$(active_wifi)
+        [[ -n $now && $now != "$(cut -d' ' -f2 "$wifi24") "* ]] && idle=180
+        (( idle >= 180 )) && { to_normal; return; }
+        sleep 5
+    done
+}
+
 case ${1-status} in
 status) state ;;
 watch)
@@ -70,8 +153,21 @@ watch)
     done
     ;;
 open)
-    [[ $(state) == off ]] && touch "$autopick"
+    exec 9>"$wifi24.lock"
+    if flock -n 9; then   # a second click does not switch twice
+        if [[ -e $wifi24 ]]; then watch_back 9>&-
+        elif [[ $(state) != live ]]; then to_24 9>&-
+        fi
+    else
+        exit 0   # the first click is still switching and opens the app then
+    fi
+    exec 9>&-
+    # with the virtual screen "TV" (hypr/tv.lua) the picker asks which one
+    if [[ $(state) == off ]] && ! hyprctl monitors -j | jq -e 'any(.name == "TV")' >/dev/null; then
+        touch "$autopick"
+    fi
     exec ~/.local/bin/focus-or-run "$class" "$app"
     ;;
+back) back ;;
 *) echo "usage: cast [status|watch|open]" >&2; exit 2 ;;
 esac

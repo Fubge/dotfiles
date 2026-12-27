@@ -51,12 +51,15 @@ icon, top right in the bar) -> **TV**. Network Displays opens on its own
 workspace 6 (retro TV), already set to send the screen under the mouse; pick
 the TV, confirm on the TV. An orange cast icon sits in the bar while streaming. Picture and sound both
 go to the TV, so they stay in sync. Hotel TVs often block it: take an HDMI cable.
+The **TV** button first moves the home Wi-Fi to 2.4 GHz (offline for a few seconds), so
+the card no longer hops between two channels and the picture stutters less; after the
+stream it returns to 5 GHz by itself. By hand: pick the network in the Wi-Fi popup, or reboot.
 Keep watching with the lid closed: power popup -> "Keep running with lid closed"
 (screen goes dark; the Wi-Fi antennas sit in the lid, so leave it a crack open
 if the picture stutters).
 
 TV as a second screen (a virtual monitor `TV`, `hypr/tv.lua`): `hyprctl output create
-headless TV`, then start `gnome-network-displays` and pick "TV" in the share picker.
+headless TV`, then the **TV** button and pick "TV" in the share picker.
 `SUPER+SHIFT+V` locks the mouse out of the TV or lets it over the right edge; pressed
 while the mouse is on the TV it always brings it back to the laptop. `SUPER+SHIFT+P` =
 play/pause in the browser on the TV.

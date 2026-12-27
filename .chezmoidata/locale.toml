@@ -351,6 +351,8 @@ cast       = { de = "Fernseher", en = "TV" }
 
 [strings.cast]  # screen share icon in the bar while streaming (~/.local/bin/cast)
 live = { de = "Streamt auf den Fernseher\nKlick: Network Displays (beenden)", en = "Streaming to the TV\nClick: Network Displays (to stop)" }
+to24 = { de = "WLAN wechselt für den Stream auf 2,4 GHz, kurz offline", en = "Wi-Fi moves to 2.4 GHz for the stream, offline for a moment" }
+no24 = { de = "2,4 GHz geht hier nicht, WLAN bleibt wie es ist (Bild kann ruckeln)", en = "No 2.4 GHz here, Wi-Fi stays as it is (the picture may stutter)" }
 
 [strings.cc]  # control center (~/.local/bin/control-center)
 title         = { de = "Kontrollzentrum", en = "Control center" }
