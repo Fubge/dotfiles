@@ -6,6 +6,7 @@
 package.loaded["vars"] = nil
 package.loaded["settings"] = nil   -- same for the system menu settings
 package.loaded["strings"] = nil    -- and the shortcut descriptions (language file)
+package.loaded["tv"] = nil         -- and the TV screen (used by monitors and binds)
 
 require("env")
 require("monitors")

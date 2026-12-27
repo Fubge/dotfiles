@@ -316,6 +316,8 @@ minimized         = { de = "Minimierte Fenster", en = "Minimized windows" }
 dropdown          = { de = "Dropdown-Terminal", en = "Dropdown terminal" }
 shot_area         = { de = "Bereich (Datei + Zwischenablage)", en = "Area (file + clipboard)" }
 shot_screen       = { de = "Ganzer Bildschirm (Datei + Zwischenablage)", en = "Whole screen (file + clipboard)" }
+tv_mouse          = { de = "TV: Maus aussperren / rüberlassen", en = "TV: lock the mouse out / let it over" }
+tv_play           = { de = "TV: Play / Pause", en = "TV: play / pause" }
 ptt               = { de = "Discord Push-to-Talk (^ halten)", en = "Discord push-to-talk (hold ^)" }
 
 [strings.greet]

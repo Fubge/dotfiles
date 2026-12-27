@@ -55,6 +55,12 @@ Keep watching with the lid closed: power popup -> "Keep running with lid closed"
 (screen goes dark; the Wi-Fi antennas sit in the lid, so leave it a crack open
 if the picture stutters).
 
+TV as a second screen (a virtual monitor `TV`, `hypr/tv.lua`): `hyprctl output create
+headless TV`, then start `gnome-network-displays` and pick "TV" in the share picker.
+`SUPER+SHIFT+V` locks the mouse out of the TV or lets it over the right edge; pressed
+while the mouse is on the TV it always brings it back to the laptop. `SUPER+SHIFT+P` =
+play/pause in the browser on the TV.
+
 Needs NetworkManager on `wpa_supplicant` (Wi-Fi Direct). No Wi-Fi after a reboot?
 Ctrl+Alt+F3, log in, `sudo wifi-backend iwd`, reboot: back on iwd.
 

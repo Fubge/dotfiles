@@ -1,4 +1,5 @@
 local v = require("vars")
+local tv = require("tv")
 local S = require("strings") -- descriptions in the chosen language (.chezmoidata/locale.toml)
 local mod = "SUPER" -- the Windows key
 local run = function(cmd)
@@ -31,7 +32,8 @@ group(S.group_apps)
 local function jump(w)
     hl.dispatch(hl.dsp.focus({ window = w }))
     local here = hl.get_monitor_at_cursor()
-    if w.monitor and here and w.monitor.name ~= here.name and w.at and w.size then
+    local locked_tv = w.monitor and w.monitor.name == tv.name and tv.locked() -- mouse stays off it
+    if w.monitor and here and w.monitor.name ~= here.name and w.at and w.size and not locked_tv then
         hl.dispatch(hl.dsp.cursor.move({ x = w.at.x + w.size.x // 2, y = w.at.y + w.size.y // 2 }))
     end
 end
@@ -226,6 +228,10 @@ bind(mod .. " + Tab", function()
     -- Not running: just start it, the window rule opens the special workspace
     hl.dispatch(hl.dsp.exec_cmd(v.terminal .. " --class " .. v.dropdown.class))
 end, S.dropdown)
+
+-- TV as second screen (tv.lua)
+bind(mod .. " + SHIFT + V", tv.toggle, S.tv_mouse)
+bind(mod .. " + SHIFT + P", tv.play_pause, S.tv_play)
 
 group(S.group_screenshots)
 -- Screenshots through ~/.local/bin/shot (file + clipboard + notification):

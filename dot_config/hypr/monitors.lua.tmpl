@@ -11,6 +11,7 @@
 -- scale and sits right of the laptop, vertically centered on it.
 
 local s = require("settings")
+local tv = require("tv")
 
 local internal = "eDP-1"
 local positions = {
@@ -66,7 +67,9 @@ end
 local function externals()
     local list = {}
     for _, m in ipairs(hl.get_monitors()) do
-        if m.name ~= internal and not m.is_mirror then table.insert(list, m) end
+        -- the virtual TV screen (tv.lua) does not count: only what is moved
+        -- there goes to the TV, workspaces 1-8 stay on the real screens
+        if m.name ~= internal and m.name ~= tv.name and not m.is_mirror then table.insert(list, m) end
     end
     return list
 end
@@ -119,6 +122,12 @@ hl.on("workspace.active", function(ws)
     if ws and ws.id and ws.id >= 1 and ws.id <= 8 then last_main_ws = ws.id end
 end)
 
+-- A workspace the user moved to the TV stays there
+local function on_tv(i)
+    local ws = hl.get_workspace(tostring(i))
+    return ws ~= nil and ws.monitor ~= nil and ws.monitor.name == tv.name
+end
+
 -- The rules alone (no window or focus moves). An older rule would keep 9/10
 -- persistent or 1-8 tied to a screen that is gone: drop the last set first.
 local function write_rules()
@@ -127,7 +136,9 @@ local function write_rules()
     for _, r in ipairs(rules) do r:set_enabled(false) end
     rules = {}
     for i = 1, 8 do
-        table.insert(rules, hl.workspace_rule({ workspace = tostring(i), monitor = main, persistent = true }))
+        table.insert(rules, hl.workspace_rule({
+            workspace = tostring(i), monitor = on_tv(i) and tv.name or main, persistent = true,
+        }))
     end
     local split = main ~= internal and hl.get_monitor(internal) ~= nil
     if split then
@@ -149,7 +160,9 @@ local function arrange()
         hl.dispatch(hl.dsp.focus({ workspace = laptop_ws[1] }))
     end
     for i = 1, 8 do
-        hl.dispatch(hl.dsp.workspace.move({ workspace = tostring(i), monitor = main }))
+        if not on_tv(i) then
+            hl.dispatch(hl.dsp.workspace.move({ workspace = tostring(i), monitor = main }))
+        end
     end
     -- back to where the work was, on whichever screen has it now
     hl.dispatch(hl.dsp.focus({ workspace = back }))
@@ -181,8 +194,10 @@ local function setup()
         hl.monitor({ output = internal, disabled = true })
     end
     screen_rules()
+    tv.setup()
 end
 setup()
+tv.main, tv.pin = main_monitor, write_rules
 
 local function refresh()
     if not internal_needed() then
@@ -242,6 +257,7 @@ hl.on("monitor.removed", function()
         else
             arrange()
         end
+        tv.rescue()
     end, { timeout = 300, type = "oneshot" })
 end)
 hl.on("hyprland.start", refresh)
@@ -280,7 +296,13 @@ local function lid_keeps_running()
 end
 
 hl.bind("switch:on:Lid Switch", function()
-    if #hl.get_monitors() > 1 then
+    -- the TV does not count: with the panel off it would be the only screen,
+    -- and the pointer and every workspace jumped onto it
+    local others = 0
+    for _, m in ipairs(hl.get_monitors()) do
+        if m.name ~= internal and m.name ~= tv.name then others = others + 1 end
+    end
+    if others > 0 then
         hl.monitor({ output = internal, disabled = true })
     elseif lid_keeps_running() then
         lid_dark = true
