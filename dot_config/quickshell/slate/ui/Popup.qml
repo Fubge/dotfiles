@@ -2,7 +2,11 @@
 // that types itself, rows that slide in one after the other.
 //
 // open(center, fromMenu): below the bar under the mouse, or in the middle of the
-// screen. Closes on Escape and on a click anywhere else.
+// screen; openAt(x): below the bar around x. Closes on Escape and on a click
+// anywhere else (hypr/rules.lua reports clicks, shell.qml decides).
+//
+// A menu may replace prepare() (load something first, then call done), back()
+// (Escape: true = handled, stay open), and listen to opened / keyPressed.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -14,7 +18,13 @@ PanelWindow {
 
     required property string title
     property int cardWidth: 424
+    property real cardAlpha: 0.9
+    property int padding: 14
     default property alias content: column.data
+    property alias corner: corner.data      // right end of the title line (a Switch)
+    property color titleColor: Theme.accent
+    property int titleSize: 16
+    property Item firstFocus: null          // has the keyboard when the menu opens
 
     // Escape leads back to the system menu when that opened this one
     property bool fromMenu: false
@@ -22,13 +32,17 @@ PanelWindow {
     property real cursorX: 0
 
     signal opened
+    signal keyPressed(var event)            // keys nothing in the menu wanted
+
+    function prepare(done: var): void { done(); }
+    function back(): bool { return false; }
 
     visible: false
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "slate-popup"      // blur: hypr/rules.lua
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     implicitWidth: cardWidth
     implicitHeight: card.implicitHeight
     anchors { top: true; left: true }
@@ -44,10 +58,19 @@ PanelWindow {
     function open(center: bool, menu: bool): void {
         centered = center;
         fromMenu = menu;
-        if (center)
-            present();
-        else
-            cursor.connected = true;        // present() once Hyprland answered
+        prepare(() => {
+            if (center)
+                present();
+            else
+                cursor.connected = true;    // present() once Hyprland answered
+        });
+    }
+
+    function openAt(x: real): void {
+        centered = false;
+        fromMenu = false;
+        cursorX = x;
+        prepare(present);
     }
 
     function present(): void {
@@ -57,7 +80,7 @@ PanelWindow {
             screen = target;
         opened();
         visible = true;
-        card.forceActiveFocus();
+        (firstFocus ?? card).forceActiveFocus();
         typed.restart();
         enter();
         Qt.callLater(quiet);
@@ -65,8 +88,7 @@ PanelWindow {
 
     // after the window is on its way: starting a process costs a few ms
     function quiet(): void {
-        Quickshell.execDetached(["bash", "-c",
-            '"$HOME/.local/bin/bar-tooltips" off "$1"; "$HOME/.local/bin/list-menu" --close', "-", tag]);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/bar-tooltips", "off", tag]);
     }
 
     function close(): void {
@@ -77,9 +99,11 @@ PanelWindow {
     }
 
     function goBack(): void {
-        const back = fromMenu;
+        if (back())
+            return;
+        const toMenu = fromMenu;
         close();
-        if (back)
+        if (toMenu)
             Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/popup-cmd",
                                      "system-menu", "show", "--center"]);
     }
@@ -91,7 +115,7 @@ PanelWindow {
     function enter(): void {
         let step = 0;
         for (const row of column.children) {
-            if (!row.visible || row.height === 0)
+            if (!row.visible || row.height === 0 || row.ownEntrance)
                 continue;
             slideIn.createObject(row, { row: row, wait: Math.min(step++, 11) * 28 }).start();
         }
@@ -129,38 +153,54 @@ PanelWindow {
         }
     }
 
-    HyprlandFocusGrab {
-        active: win.visible
-        windows: [win]
-        onCleared: win.close()
+    function contains(x: real, y: real): bool {      // global coordinates
+        const left = (screen?.x ?? 0) + margins.left, top = (screen?.y ?? 0) + margins.top;
+        return x >= left && x < left + width && y >= top && y < top + height;
     }
 
     Rectangle {
         id: card
         width: win.cardWidth
-        implicitHeight: column.implicitHeight + 28
+        implicitHeight: column.implicitHeight + win.padding * 2
         height: implicitHeight
         radius: Theme.rounding
-        color: Theme.alpha(Theme.bg, 0.9)
+        color: Theme.alpha(Theme.bg, win.cardAlpha)
         border { width: Theme.border; color: Theme.accent }
         focus: true
         Keys.onEscapePressed: win.goBack()
+        Keys.onPressed: event => {
+            win.keyPressed(event);
+            if (!event.accepted && activeFocus && event.key === Qt.Key_Down) {
+                nextItemInFocusChain(true).forceActiveFocus();
+                event.accepted = true;
+            }
+        }
 
         Column {
             id: column
-            x: 14
-            y: 14
-            width: parent.width - 28
+            x: win.padding
+            y: win.padding
+            width: parent.width - win.padding * 2
             spacing: 2
 
             // Title with a caret, like the lock screen greeting. The untyped
             // rest is there but invisible, so the centered text stands still
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                bottomPadding: 4
-                Label { text: win.title.slice(0, typed.count); color: Theme.accent }
-                Label { width: 0; text: "▍"; color: Theme.accent; opacity: typed.lit ? 1 : 0 }
-                Label { text: win.title.slice(typed.count); opacity: 0 }
+            Item {
+                width: parent.width
+                height: title.height + 4
+                Row {
+                    id: title
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Label { text: win.title.slice(0, typed.count); color: win.titleColor; size: win.titleSize }
+                    Label { width: 0; text: "▍"; color: Theme.accent; size: win.titleSize; opacity: typed.lit ? 1 : 0 }
+                    Label { text: win.title.slice(typed.count); size: win.titleSize; opacity: 0 }
+                }
+                Item {
+                    id: corner
+                    anchors { right: parent.right; rightMargin: 4 }
+                    width: childrenRect.width
+                    height: title.height
+                }
             }
         }
     }

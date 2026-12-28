@@ -36,6 +36,12 @@ Singleton {
             text = text.replace("{" + name + "}", args[name]);
         return text;
     }
+    // "Good evening, Raphael", as on the lock screen and in the bar (popup/i18n.py)
+    function greeting(): string {
+        const h = new Date().getHours(), user = Quickshell.env("USER") ?? "";
+        const hello = tr("greet." + (h < 5 || h >= 22 ? "night" : h < 11 ? "morning" : h < 18 ? "day" : "evening"));
+        return tr("greet.with_name", { hello: hello, name: user.charAt(0).toUpperCase() + user.slice(1) });
+    }
     readonly property var strings: JSON.parse(stringsFile.text() || "{}")
     FileView {
         id: stringsFile

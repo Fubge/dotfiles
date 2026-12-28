@@ -1,13 +1,14 @@
-// One of a few choices side by side (power profiles): icon over a label
+// One of a few choices side by side: icon over a label (power profiles), or only
+// the label (keyboard backlight)
 import QtQuick
 
 Pressable {
     id: segment
-    required property int icon
+    property int icon: 0
     required property string text
     property bool active: false
 
-    height: 58
+    height: icon ? 58 : 28
     radius: 10
     color: active ? Theme.alpha(Theme.accent, 0.15) : Theme.alpha(Theme.steel, hot ? 0.6 : 0.25)
     border { width: 1; color: active ? Theme.alpha(Theme.accent, 0.8) : hot && activeFocus ? Theme.slate : "transparent" }
@@ -17,6 +18,7 @@ Pressable {
     readonly property color ink: active ? Theme.accent : hot ? Theme.fg : Theme.fgMuted
     Icon {
         id: glyph
+        visible: segment.icon
         code: segment.icon
         size: 20
         color: segment.ink
@@ -24,8 +26,8 @@ Pressable {
     }
     Label {
         text: segment.text
-        size: 12
+        size: segment.icon ? 12 : 13
         color: segment.ink
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: segment.icon ? 7 : 5 }
     }
 }

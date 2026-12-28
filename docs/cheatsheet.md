@@ -164,7 +164,7 @@ Files ending in `.tmpl` are generated from these values.
   touches it; Hyprland reads the `settings.lua` next to it through `hypr/settings.lua`).
   Delete a key there to get the repo default back.
 - The right click menus of the Claude pet and the music icon go through `list-menu`,
-  a resident list window (`list-menu-popup`); typing filters.
+  a small list in the slate shell; typing filters.
 - **Bluetooth** (`SUPER+SHIFT+B` or a click on the Bluetooth icon; right click opens
   `bluetoothctl`): on/off switch, paired devices with battery (click connects or
   disconnects; the arrow next to it opens "Pair again" and "Forget"). "Add a device"
@@ -177,17 +177,16 @@ Files ending in `.tmpl` are generated from these values.
   microphone sliders, output device, one slider per app that plays sound, "Open mixer"
   for pavucontrol. Click an icon to mute that slider, `m` mutes the output.
 - Clicking the brightness icon opens a slider, with the keyboard backlight levels below
-  it on laptops that have one. All these popups and the shortcut overview are small GTK4
-  scripts (`wifi-popup`, `bluetooth-popup`, `sound-popup`, `session-popup`,
-  `brightness-popup`, `list-menu-popup`, `pet-picker`, `keybinds`) styled by
-  `popups/style.css`. All but the overview stay
-  resident and only hide (`~/.local/lib/popup/resident.py`, autostart `--hidden`,
-  restarted by `chezmoi apply` when their code changes): they open instantly.
-- The menus are moving to **Quickshell** (QML): one process, the slate shell
-  (`~/.config/quickshell/slate`, one file per menu in `menus/`), instead of one GTK process
-  each. Moved so far: power (`SUPER+P`). Same commands as before
-  (`popup-cmd power-popup toggle`); it reloads itself when a file changes, and
-  `qs -c slate log` shows errors.
+  it on laptops that have one.
+- The menus run in the **slate shell** (Quickshell, QML): one process, one file per menu in
+  `~/.config/quickshell/slate/menus/`, shared parts in `ui/`. Moved so far: power, sound,
+  brightness, Wi-Fi, Bluetooth, session, clipboard, the right click lists and the pet picker.
+  Wi-Fi and Bluetooth have a helper each for the D-Bus work
+  (`~/.local/lib/popup/*-backend.py`). `popup-cmd sound-popup toggle` opens a menu; `chezmoi apply`
+  restarts the shell when a file changed, and `qs -c slate log` shows errors.
+- The others (calendar, tasks, events, timer, notifications, control center, system menu,
+  shortcut overview) are still resident GTK4 scripts styled by `popups/style.css`
+  (`~/.local/lib/popup/resident.py`, restarted by `chezmoi apply` when their code changes).
 
 ## Claude scratchpad
 
@@ -224,7 +223,7 @@ Files ending in `.tmpl` are generated from these values.
   working, jumps with a "!" when it needs you, cheers and shows a gem when it finished
   while hidden (plus a notification). Right click = new chat, resume, restart, quit,
   "Choose pet" (popup with live previews: Mochi fluffball, Kitty, Bunny; ←/→ + Enter or
-  click; `claude-pad pet NAME`, `~/.local/bin/pet-picker`). Clicking it also
+  click; `claude-pad pet NAME`). Clicking it also
   makes it hop. Each animation is only as wide as it needs, the title glides. Script:
   `~/.local/bin/claude-pad`; the pets are drawn in `~/.local/lib/pet/pet.py`
   (`pet.py sheet FILE` = contact sheet), frames are rendered into

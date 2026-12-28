@@ -60,7 +60,7 @@ Popup {
         limit = parseInt(end.text()) || 100;
     }
     component SysFile: FileView {
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
     SysFile { id: full; path: menu.sysfs ? menu.sysfs + "energy_full" : "" }
@@ -73,7 +73,7 @@ Popup {
     FileView {
         id: settings
         path: Quickshell.env("HOME") + "/.local/state/slate/settings.json"
-        blockLoading: true
+        blockAllReads: true
         printErrors: false
     }
     function readLid(): void {

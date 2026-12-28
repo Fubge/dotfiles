@@ -67,8 +67,18 @@ local function is_popup(win)
     return false
 end
 
+-- Menus of the slate shell (Quickshell) are layers, not windows
+local shell_menus = 0       -- how many are open
+-- A GTK popup that opens over a slate menu: the menu goes away, and the focus it
+-- had jumps to the window behind. The popup must not close from that; it gets the
+-- focus once the menu is gone (layer.closed below)
+local replacing = nil
+
 -- Close popups as soon as another window gets focus
 hl.on("window.active", function(active)
+    if replacing then
+        return
+    end
     for _, win in ipairs(hl.get_windows()) do
         if is_popup(win) and (not active or win.address ~= active.address) then
             hl.dispatch(hl.dsp.window.close({ window = win }))
@@ -90,6 +100,10 @@ end
 hl.on("window.open", function(win)
     if win and is_popup(win) then
         dropdown_keeps_focus(false)
+        if shell_menus > 0 then
+            replacing = win
+            hl.timer(function() replacing = nil end, { timeout = 500, type = "oneshot" })
+        end
         hl.dispatch(hl.dsp.focus({ window = win }))
     end
 end)
@@ -103,11 +117,15 @@ end)
 -- (no window.active above), so watch the mouse buttons themselves; the bind
 -- does not swallow the click. The bar is left out: its icons toggle popups
 -- themselves, closing here first would make the same icon open it again.
+-- Menus of the slate shell are layers: the shell gets the spot and decides itself.
 local function close_popups_outside()
     local p = hl.get_cursor_pos()
     local mon = hl.get_active_monitor()
     if not p or (mon and p.y - (mon.y or 0) < v.popup.top) then
         return
+    end
+    if shell_menus > 0 then
+        hl.exec_cmd(string.format("%spopup-cmd shell click %d %d", v.bin, math.floor(p.x), math.floor(p.y)))
     end
     for _, win in ipairs(hl.get_windows()) do
         if is_popup(win) and not win.hidden then
@@ -503,9 +521,23 @@ hl.on("layer.opened", function(layer)
     if not layer or layer.namespace ~= "slate-popup" then
         return
     end
+    shell_menus = shell_menus + 1
     for _, win in ipairs(hl.get_windows()) do
         if is_popup(win) then
             hl.dispatch(hl.dsp.window.close({ window = win }))
+        end
+    end
+end)
+
+hl.on("layer.closed", function(layer)
+    if layer and layer.namespace == "slate-popup" then
+        shell_menus = math.max(0, shell_menus - 1)
+        if replacing then
+            local win = replacing
+            hl.timer(function()
+                hl.dispatch(hl.dsp.focus({ window = win }))
+                replacing = nil
+            end, { timeout = 50, type = "oneshot" })
         end
     end
 end)

@@ -10,7 +10,7 @@ its own special workspace (special:claude), like Spotify on special:music.
   claude-pad menu      bar right click: new chat, resume, restart, quit
   claude-pad watch     waybar module custom/claude: the bar pet
   claude-pad pet NAME  pick the pet (mochi, kitty, bunny); the menu opens the
-                       pet picker (~/.local/bin/pet-picker) with live previews
+                       pet picker (slate shell) with live previews
   claude-pad hook EV   called by Claude Code hooks (~/.claude/settings.json),
                        only inside the pad (CLAUDE_PAD=1), event JSON on stdin
 
@@ -61,7 +61,6 @@ PET_DIR = os.path.join(HOME, ".config/waybar/pet")      # built by pet.py
 PET_FILE = os.path.join(HOME, ".local/state/claude-pad/pet")
 PETS = ("mochi", "kitty", "bunny")
 POPUP_TOP = 46       # = hypr/vars.lua M.popup.top
-PICKER_SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "popup.pets.sock")  # pet-picker
 NIGHT = (22, 6)      # idle turns into dozing between these hours
 
 # What the pet does per state: (animation, weight). Animations exist per pet in
@@ -303,21 +302,11 @@ def restart():
 
 
 def open_picker(x):
-    """Pet picker centered under x (where the bar was right-clicked), just below
-    the bar like the other bar popups (hypr/vars.lua M.popup.top). The picker
-    keeps running hidden (~/.local/bin/pet-picker), so a named window rule sets
-    the spot before it shows up again."""
-    if x is not None:
-        move = "'%d-window_w*0.5', '%d'" % (x, POPUP_TOP)
-        rule = ("hl.window_rule({ name = 'pet-picker-at', "
-                "match = { class = '^popup\\\\.pets$' }, move = { " + move + " } })")
-        subprocess.run(["hyprctl", "eval", rule], stdout=subprocess.DEVNULL)
-    try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as s:
-            s.sendto(b"show", PICKER_SOCK)
-    except OSError:     # not running yet
-        subprocess.Popen([os.path.join(BIN, "pet-picker")], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Pet picker (slate shell, menus/PetPicker.qml) just below the bar, centered
+    under x (where the bar was right-clicked)."""
+    where = ["--x", str(x)] if x is not None else ["--center"]
+    subprocess.Popen([os.path.join(BIN, "popup-cmd"), "pet-picker", "show", *where],
+                     start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def menu():

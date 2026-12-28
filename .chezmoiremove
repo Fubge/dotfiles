@@ -6,3 +6,11 @@
 .local/bin/rofi-power
 .config/rofi/menu.rasi
 .local/bin/power-popup
+.local/bin/sound-popup
+.local/bin/bluetooth-popup
+.local/bin/wifi-popup
+.local/bin/session-popup
+.local/bin/brightness-popup
+.local/bin/list-menu-popup
+.local/bin/clipboard-popup
+.local/bin/pet-picker

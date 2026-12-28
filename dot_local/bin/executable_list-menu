@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# list-menu: shared list for the small right click menus (Claude, music). Shown by a resident GTK window
-# (~/.local/bin/list-menu-popup, style: ~/.config/popups/style.css) that waits
-# hidden in the background, so it opens at once (rofi took ~0.2 s).
+# list-menu: shared list for the small right click menus (Claude, music), shown by
+# the slate shell (~/.config/quickshell/slate/menus/ListMenu.qml), which is always
+# running, so it opens at once.
 #
 #   list-menu [options] TITLE PLACEHOLDER [-a N] [-selected-row N] < lines
 #     --bar        open under the mouse, just below the bar (used by bar clicks);
@@ -25,13 +25,12 @@
 set -uo pipefail
 
 run=${XDG_RUNTIME_DIR:-/tmp}
-fifo=$run/popup.menu.fifo
-server=$HOME/.local/bin/list-menu-popup
+popup_cmd=$HOME/.local/bin/popup-cmd        # starts the shell if it is not running
 
-running() { [[ -p $fifo ]] && kill -0 "$(<"$run/popup.menu.pid")" 2>/dev/null; }
+running() { kill -0 "$(<"$run/popup-cmd/shell.pid")" 2>/dev/null; }
 
 if [[ ${1-} == --close ]]; then
-    running && echo close >"$fifo"
+    running && "$popup_cmd" list-menu-popup hide
     exit 0
 fi
 
@@ -57,12 +56,6 @@ while (($#)); do
     shift
 done
 
-if ! running; then   # not started at login (or it was quit after an update)
-    setsid -f "$server" --hidden >/dev/null 2>&1
-    for _ in {1..150}; do running && break; sleep 0.02; done
-    running || exit 1
-fi
-
 req=$run/list-menu.$$
 trap 'rm -f "$req.req" "$req.reply"' EXIT
 mkfifo "$req.reply"
@@ -73,9 +66,9 @@ mkfifo "$req.reply"
     cat
 } >"$req.req"
 exec 3<>"$req.reply"   # read+write: opening does not wait for the server
-echo $$ >"$fifo"
+"$popup_cmd" list-menu-popup request $$
 
-# The answer, as long as the server lives (a menu may stay open a long time)
+# The answer, as long as the shell lives (a menu may stay open a long time)
 while ! read -r -t 2 -u 3 idx; do
     running || exit 1
 done

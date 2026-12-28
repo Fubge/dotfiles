@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
-//@ pragma Env QSG_RHI_BACKEND=vulkan
+//@ pragma Env QT_QUICK_BACKEND=software
+//@ pragma IconTheme Papirus-Dark
 // The slate shell: all menus in one process (Quickshell, QML).
 //
 //   qs -c slate                          start it (login: hypr/vars.lua M.background)
@@ -8,8 +9,12 @@
 // ui/     shared parts: Theme (colors, texts), Popup (the frame), rows, buttons
 // menus/  one file per menu, each a Popup with the name popup-cmd uses
 //
-// Quickshell reloads by itself when one of these files changes. Vulkan: a menu is
-// up ~40 ms after the key press, with OpenGL it took ~60.
+// `chezmoi apply` restarts it when one of these files changed.
+//
+// Drawn by the CPU on purpose: a menu is up ~13 ms after the key press. Quickshell
+// makes a new window for every opening, and on the GPU that means a new device each
+// time (Vulkan ~45 ms, OpenGL ~60). Small menus animate just as smoothly this way,
+// but shaders and effects (blur, shadows, masks) do not exist.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -21,9 +26,27 @@ ShellRoot {
 
     // One entry per menu. All windows exist from the start and are only shown
     // and hidden, so a menu opens without building anything
-    readonly property var menus: ({ "power-popup": power })
+    readonly property var menus: ({
+        "power-popup": power,
+        "sound-popup": sound,
+        "brightness-popup": brightness,
+        "wifi-popup": wifi,
+        "bluetooth-popup": bluetooth,
+        "session-popup": session,
+        "clipboard-popup": clipboard,
+        "list-menu-popup": list,
+        "pet-picker": pets,
+    })
 
     PowerMenu { id: power }
+    SoundMenu { id: sound }
+    BrightnessMenu { id: brightness }
+    WifiMenu { id: wifi }
+    BluetoothMenu { id: bluetooth }
+    SessionMenu { id: session }
+    ClipboardMenu { id: clipboard }
+    ListMenu { id: list }
+    PetPicker { id: pets }
 
     // ~/.local/bin/popup-cmd writes "power-popup toggle --center" into this FIFO
     // (~5 ms; starting `qs ipc call` takes longer). Opened read-write: a writer
@@ -53,13 +76,30 @@ ShellRoot {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
             if (event.name === "openwindow" && event.parse(4)[2].startsWith("popup."))
-                for (const menu of Object.values(shell.menus))
-                    menu.close();
+                shell.closeAll();
+            // another window got the focus (a key bind), or the workspace changed
+            else if (event.name === "activewindowv2" && event.data && event.data !== shell.lastWindow) {
+                shell.lastWindow = event.data;
+                shell.closeAll();
+            } else if (event.name === "workspacev2")
+                shell.closeAll();
         }
+    }
+    property string lastWindow: ""
+
+    function closeAll(): void {
+        for (const menu of Object.values(menus))
+            menu.close();
     }
 
     function run(line: string): void {
         const [name, command, ...options] = line.trim().split(/\s+/);
+        if (name === "shell" && command === "click") {  // hypr/rules.lua: a click somewhere
+            for (const menu of Object.values(menus))
+                if (!menu.contains(Number(options[0]), Number(options[1])))
+                    menu.close();
+            return;
+        }
         const menu = menus[name];
         if (!menu)
             return;
@@ -67,11 +107,17 @@ ShellRoot {
             menu.close();
             return;
         }
-        if (command !== "show" && command !== "toggle")
+        if (!["show", "toggle", "request"].includes(command))
             return;
         for (const other of Object.values(menus))     // one menu at a time
             if (other !== menu)
                 other.close();
-        menu.open(options.includes("--center"), options.includes("--from-menu"));
+        const at = options.indexOf("--x");
+        if (command === "request")                      // ListMenu
+            menu.request(options[0]);
+        else if (at >= 0)
+            menu.openAt(Number(options[at + 1]));
+        else
+            menu.open(options.includes("--center"), options.includes("--from-menu"));
     }
 }

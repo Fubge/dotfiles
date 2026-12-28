@@ -6,15 +6,7 @@
 # - A change in a module that hyprland.lua requires (vars.lua, rules.lua...) did
 #   not always reach the running Hyprland (new popup class stayed open): reload.
 # {{ include "dot_local/lib/popup/resident.py" | sha256sum }}
-# {{ include "dot_local/bin/executable_list-menu-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_sound-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_bluetooth-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_wifi-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_session-popup.tmpl" | sha256sum }}
-# {{ include "dot_local/bin/executable_brightness-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_pet-picker" | sha256sum }}
 # {{ include "dot_local/bin/executable_keybinds" | sha256sum }}
-# {{ include "dot_local/bin/executable_clipboard-popup" | sha256sum }}
 # {{ include "dot_config/popups/style.css.tmpl" | sha256sum }}
 # {{ include "dot_local/bin/executable_notifications" | sha256sum }}
 # {{ include "dot_local/bin/executable_notification-center" | sha256sum }}
@@ -36,15 +28,29 @@
 # {{ include "dot_local/bin/executable_idle-config" | sha256sum }}
 # texts: {{ include ".chezmoidata/locale.toml" | sha256sum }} {{ dig "machine" "lang" "en" . }}
 # {{ include "dot_local/lib/popup/i18n.py" | sha256sum }}
+{{ range (glob (joinPath .chezmoi.sourceDir "dot_config/quickshell/slate/**")) -}}
+{{ if not (stat .).isDir }}# {{ include . | sha256sum }}
+{{ end }}{{ end -}}
+{{ range (glob (joinPath .chezmoi.sourceDir "dot_local/lib/popup/*backend.py")) -}}
+# {{ include . | sha256sum }}
+{{ end -}}
 {{ range (glob (joinPath .chezmoi.sourceDir "dot_config/hypr/*.lua*")) -}}
 # {{ include . | sha256sum }}
 {{ end -}}
 set -uo pipefail
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE-} ]] || exit 0    # not in a session (bootstrap)
 
-popups=(list-menu-popup sound-popup bluetooth-popup wifi-popup session-popup brightness-popup pet-picker keybinds clipboard-popup notification-center task-popup calendar-popup event-popup timer-popup system-menu control-center)
+popups=(keybinds notification-center task-popup calendar-popup event-popup timer-popup system-menu control-center)
 for p in "${popups[@]}"; do
     "$HOME/.local/bin/$p" quit
+done
+# Popups that moved to the slate shell: their old processes go for good
+for pid in "${XDG_RUNTIME_DIR:-/tmp}"/popup-cmd/*.pid; do
+    p=$(basename "$pid" .pid)
+    [[ $p == shell || -x $HOME/.local/bin/$p ]] && continue
+    if kill -0 "$(<"$pid")" 2>/dev/null && [[ -p ${pid%.pid}.fifo ]]; then
+        echo quit >"${pid%.pid}.fifo"
+    fi
 done
 sleep 0.3
 for p in "${popups[@]}"; do
@@ -69,8 +75,10 @@ for d in nightlight idle-config; do
     setsid -f "$HOME/.local/bin/$d" watch >/dev/null 2>&1
 done
 
-# The slate shell (Quickshell) reloads itself when its files change, so this
-# only starts it when it is not running yet
+# The slate shell (Quickshell) and its helpers: restarted with the new code. It
+# watches its files, but does not notice when chezmoi replaces them
+qs kill -c slate >/dev/null 2>&1
+sleep 0.3
 setsid -f uwsm-app -- qs -c slate --no-duplicate >/dev/null 2>&1
 
 hyprctl reload >/dev/null

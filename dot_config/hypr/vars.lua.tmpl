@@ -77,21 +77,13 @@ M.background = {
 M.popups = {
     after = 2, step = 0.2,
     M.bin .. "control-center --hidden",   -- control center (bar, top right)
-    M.bin .. "sound-popup --hidden",      -- sound popup
-    M.bin .. "list-menu-popup --hidden",  -- Claude / music right click menus
-    M.bin .. "wifi-popup --hidden",       -- Wi-Fi popup
-    M.bin .. "bluetooth-popup --hidden",  -- Bluetooth popup
     M.bin .. "calendar-popup --hidden",   -- calendar (bar date, SUPER+K)
-    M.bin .. "clipboard-popup --hidden",  -- clipboard history (SUPER+V)
     M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
     M.bin .. "timer-popup --hidden",      -- kitchen timers (SUPER+SHIFT+T); also rings them
-    M.bin .. "brightness-popup --hidden", -- brightness slider
-    M.bin .. "session-popup --hidden",    -- lock / reboot / shut down
     M.bin .. "system-menu --hidden",      -- system menu / settings (SUPER+ALT+Space)
     M.bin .. "task-popup --hidden",       -- new task for Claude (SUPER+T)
     M.bin .. "event-popup --hidden",      -- new event (SUPER+SHIFT+K)
     M.bin .. "keybinds --hidden",         -- shortcut overview (SUPER+H)
-    M.bin .. "pet-picker --hidden",       -- pet picker (claude-pad menu)
 }
 -- The big apps, one after another (Spotify: M.hidden above, at 7 s)
 M.later = {
@@ -139,18 +131,10 @@ M.popup = {
     classes = {
         ["org.pulseaudio.pavucontrol"] = { 640, 560 },  -- narrower: app sliders scroll sideways
         ["popup-term"]                 = { 460, 520 },
-        ["popup.pets"]                 = { 340, 170 },  -- pet picker (claude-pad menu)
     },
     -- Their own size, placed by the popup itself on every show (named rule
     -- "<class>-at", ~/.local/lib/popup/resident.py: under the mouse, kept on screen)
     placed = {
-        "popup.menu",    -- right click menus: Claude, music (~/.local/bin/list-menu)
-        "popup.sound",   -- volume, outputs, app volumes (~/.local/bin/sound-popup)
-        "popup.bluetooth", -- devices, pairing (~/.local/bin/bluetooth-popup)
-        "popup.wifi",    -- networks, password, forget (~/.local/bin/wifi-popup)
-        "popup.session", -- lock, reboot, shut down; centered (~/.local/bin/session-popup)
-        "popup.brightness", -- screen + keyboard backlight (~/.local/bin/brightness-popup)
-        "popup.clipboard",  -- clipboard history; centered (~/.local/bin/clipboard-popup)
         "popup.notifications", -- notification history (~/.local/bin/notification-center)
         "popup.task",    -- new task for Claude; centered (~/.local/bin/task-popup)
         "popup.calendar", -- month + day agenda (~/.local/bin/calendar-popup)

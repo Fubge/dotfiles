@@ -5,6 +5,8 @@ Pressable {
     id: row
     required property int icon
     required property string text
+    property bool active: false             // the chosen one: orange text
+    property bool spinning: false           // something runs: the icon turns
     default property alias trailing: extra.data
 
     width: parent.width
@@ -20,10 +22,18 @@ Pressable {
         width: 20
         anchors.verticalCenter: parent.verticalCenter
         color: Theme.accent
+        RotationAnimation on rotation {
+            running: row.spinning
+            from: 0; to: 360
+            duration: 1000
+            loops: Animation.Infinite
+            onStopped: glyph.rotation = 0
+        }
     }
     Label {
         anchors { left: glyph.right; leftMargin: 12; right: extra.left; verticalCenter: parent.verticalCenter }
         text: row.text
+        color: row.active ? Theme.accent : Theme.fg
         elide: Text.ElideRight
     }
     Item {
