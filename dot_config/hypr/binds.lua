@@ -250,7 +250,7 @@ bind("code:49", hl.dsp.global("discord:discord-push-to-talk"), S.ptt,
     { non_consuming = true })
 
 -- Media and brightness keys (work on the lock screen too); osd changes the
--- value and shows the pill (~/.local/bin/osd-pill)
+-- value and shows the pill (slate shell, menus/Osd.qml)
 local held = { locked = true, repeating = true }
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(v.bin .. "osd volume up"), held)
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(v.bin .. "osd volume down"), held)

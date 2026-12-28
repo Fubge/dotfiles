@@ -44,9 +44,6 @@ hl.on("hyprland.start", function()
     for _, cmd in ipairs(v.background) do
         hl.exec_cmd(v.launch .. cmd)
     end
-    for i, cmd in ipairs(v.popups) do
-        hl.exec_cmd(later(v.popups.after + (i - 1) * v.popups.step, cmd))
-    end
     for _, app in ipairs(v.hidden) do
         open_hidden(app.after, app.cmd, app.class, app.hide)
     end

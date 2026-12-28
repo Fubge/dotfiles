@@ -1,6 +1,6 @@
 # ~/.zshenv - read by every zsh (also non-interactive). Keep it small.
 typeset -U path                      # no duplicate entries
-path=("$HOME/.local/bin" $path)      # personal scripts (rofi menus, dots-check, ...)
+path=("$HOME/.local/bin" $path)      # personal scripts (popup-cmd, dots-check, ...)
 export PATH
 export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
 # .NET (C# in Neovim): no telemetry, no first-run banner; dotnet tools

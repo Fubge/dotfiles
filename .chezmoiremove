@@ -26,3 +26,7 @@
 .config/rofi
 .local/share/applications/rofi.desktop
 .local/share/applications/rofi-theme-selector.desktop
+.local/bin/notification-center
+.local/bin/osd-pill
+.local/lib/popup/resident.py
+.config/popups/style.css

@@ -91,7 +91,7 @@ Popup {
         id: search
         menu: menu
         width: 460
-        placeholder: Theme.tr("rofi.wallpaper")
+        placeholder: Theme.tr("prompt.wallpaper")
         onTextChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning(); }
     }
     GridView {
@@ -182,5 +182,5 @@ Popup {
             }
         }
     }
-    Hint { text: Theme.tr("rofi.wallpaper_hint") }
+    Hint { text: Theme.tr("prompt.wallpaper_hint") }
 }

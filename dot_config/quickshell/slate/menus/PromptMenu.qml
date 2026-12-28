@@ -69,9 +69,9 @@ Popup {
             menu: menu
             width: parent.width
             code: menu.claude ? 0xF06A9 : 0xF059F
-            placeholder: Theme.tr(menu.claude ? "rofi.claude" : "rofi.web")
+            placeholder: Theme.tr(menu.claude ? "prompt.claude" : "prompt.web")
         }
         Shake { id: no; target: field }
     }
-    Hint { text: Theme.tr(menu.claude ? "rofi.claude_hint" : "rofi.web_hint") }
+    Hint { text: Theme.tr(menu.claude ? "prompt.claude_hint" : "prompt.web_hint") }
 }

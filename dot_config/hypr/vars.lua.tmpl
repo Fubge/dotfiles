@@ -47,8 +47,7 @@ M.startup = {
 }
 -- Login autostart comes in waves (autostart.lua): everything at once kept all
 -- cores above 90 % for many seconds after login on battery (power-saver).
--- Now: the session essentials at once, the resident popups from 2 s on (a click
--- before that starts the popup on demand), then the big apps one after another.
+-- Now: the session essentials at once, then the big apps one after another.
 -- `after` = seconds after login.
 
 -- Started out of sight: Spotify's window rule puts it on special:music, which
@@ -59,20 +58,12 @@ M.hidden = {
 -- Session essentials, at once
 M.background = {
     "kitty -1 --start-as=hidden",         -- the kitty server every terminal window lives in (M.terminal)
-    M.bin .. "notifications",             -- notification cards (replaces dunst)
-    "qs -c slate --no-duplicate",         -- slate shell: the Quickshell menus (~/.config/quickshell/slate)
-    M.bin .. "osd-pill",                  -- volume / brightness pill (keys: ~/.local/bin/osd)
+    "qs -c slate --no-duplicate",         -- slate shell: menus, notifications, volume pill (~/.config/quickshell/slate)
     "wl-paste --watch cliphist store",   -- clipboard history
     M.bin .. "game-watch",                -- GameMode for every game
     M.bin .. "idle-config watch",         -- idle times follow the power source (charger / battery)
     M.bin .. "nightlight watch",          -- warmer colors in the evening (hyprsunset)
     M.bin .. "calendar-remind",           -- calendar reminders as notifications
-}
--- Resident popups: wait hidden, open instantly. Started from `after` on, one
--- every `step` seconds, most used first
-M.popups = {
-    after = 2, step = 0.2,
-    M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
 }
 -- The big apps, one after another (Spotify: M.hidden above, at 7 s)
 M.later = {
@@ -121,16 +112,9 @@ M.popup = {
         ["org.pulseaudio.pavucontrol"] = { 640, 560 },  -- narrower: app sliders scroll sideways
         ["popup-term"]                 = { 460, 520 },
     },
-    -- Their own size, placed by the popup itself on every show (named rule
-    -- "<class>-at", ~/.local/lib/popup/resident.py: under the mouse, kept on screen)
-    placed = {
-        "popup.notifications", -- notification history (~/.local/bin/notification-center)
-    },
-    top = 46,   -- bar margin (8) + bar height (30) + gap (8), also in resident.py
+    top = 46,   -- bar margin (8) + bar height (30) + gap (8), also in ui/Theme.qml
 }
--- Centered overlays that also close when focus leaves (shortcut overview).
--- Same frame as the rofi overlays (launcher, wallpapers): design.toml
-M.overlays = { "popup.keybinds" }
+-- Frame of the big centered overlays (Claude; wallpapers and shortcuts in the slate shell): design.toml
 M.overlay = {
     size     = { {{ .design.overlay_width }}, {{ .design.overlay_height }} },
     top      = {{ .design.overlay_top }},

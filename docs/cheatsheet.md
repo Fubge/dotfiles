@@ -178,15 +178,13 @@ Files ending in `.tmpl` are generated from these values.
   for pavucontrol. Click an icon to mute that slider, `m` mutes the output.
 - Clicking the brightness icon opens a slider, with the keyboard backlight levels below
   it on laptops that have one.
-- The menus run in the **slate shell** (Quickshell, QML): one process, one file per menu in
-  `~/.config/quickshell/slate/menus/`, shared parts in `ui/`. Moved so far: power, sound,
-  brightness, Wi-Fi, Bluetooth, session, clipboard, the right click lists and the pet picker.
-  Wi-Fi and Bluetooth have a helper each for the D-Bus work
-  (`~/.local/lib/popup/*-backend.py`). `popup-cmd sound-popup toggle` opens a menu; `chezmoi apply`
-  restarts the shell when a file changed, and `qs -c slate log` shows errors.
-- The others (calendar, tasks, events, timer, notifications, control center, system menu,
-  shortcut overview) are still resident GTK4 scripts styled by `popups/style.css`
-  (`~/.local/lib/popup/resident.py`, restarted by `chezmoi apply` when their code changes).
+- Menus, launcher, notifications and the volume pill all run in the **slate shell**
+  (Quickshell, QML): one process, one file per menu in `~/.config/quickshell/slate/menus/`,
+  shared parts in `ui/`. Helpers for D-Bus, calendar and settings work:
+  `~/.local/lib/popup/*-backend.py`. `popup-cmd sound-popup toggle` opens a menu;
+  `chezmoi apply` restarts the shell when a file changed, `qs -c slate log` shows errors.
+- `notifications demo` sends a few sample notifications, `notifications dnd` toggles
+  do not disturb.
 
 ## Claude scratchpad
 

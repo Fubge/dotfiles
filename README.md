@@ -74,8 +74,9 @@ greets you with a fresh pair.
 
 Sound with per-app volume, Bluetooth pairing, Wi-Fi with the password typed
 right in the list, battery + power profile, a playful centered session menu.
-Small GTK4 popups that follow the system live and wait in the background, so
-they open with no delay at all.
+One small Quickshell shell draws them all, with the notifications and the volume
+pill. It follows the system live and waits in the background, so a menu is up
+about 13 ms after the key press.
 
 </td>
 </tr>
@@ -116,7 +117,7 @@ it's listed. It can't go stale.
 | ✏️ **Neovim** | Built from scratch on `vim.pack` + `mini.nvim`, native LSP, `conform` formatting, same palette. |
 | 🔐 **Login & boot** | A custom SDDM theme and an optional GRUB theme, both generated from the palette. hyprlock greets you with a typewriter line. |
 | 🛟 **Snapshots** | snapper + snap-pac take a snapshot of `/` before and after every pacman run. Broke something? Roll back. |
-| ⚡ **Fast** | Popups stay resident, the animated bar was profiled down to a few % CPU. |
+| ⚡ **Fast** | All menus live in one resident shell, the animated bar was profiled down to a few % CPU. |
 | 🐾 **Claude Code** | Optional: `SUPER+C` toggles a long-running Claude session, and the bar pet shows whether it is thinking, waiting or done. |
 
 ## Install
@@ -197,9 +198,9 @@ Then run `chezmoi apply`.
 .chezmoidata/        palette + design tokens shared by every template
 .chezmoiscripts/     install packages, enable services, build themes, reload
 .chezmoi.toml.tmpl   the install questions (machine settings)
-dot_config/          ~/.config: hypr, waybar, rofi, kitty, nvim, popups, gtk, qt ...
+dot_config/          ~/.config: hypr, waybar, quickshell (menus), kitty, nvim, gtk, qt ...
 dot_local/bin/       ~/.local/bin: bar modules, popups and helper scripts
-dot_local/lib/       shared Python: typewriter effect, resident popups, bar pet
+dot_local/lib/       shared Python: typewriter effect, helpers behind the menus, bar pet
 packages/            package lists (+ machine/ for CPU and GPU drivers)
 system/              root files for every machine (SDDM theme, power switching)
 system-boot/         root files for the full layout only (GRUB, kernel cmdline)

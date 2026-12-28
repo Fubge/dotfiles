@@ -1,35 +1,18 @@
 #!/usr/bin/env bash
-# osd WHAT [HOW]: change volume / brightness and show the pill (~/.local/bin/osd-pill)
+# osd WHAT [HOW]: change volume / brightness and show the pill (slate shell, menus/Osd.qml)
 #   osd volume up|down|mute     default output (up and down unmute, like
 #                               on Windows and macOS)
 #   osd mic mute                default input
-#   osd brightness up|down      screen, perceived steps like the slider (-e2)
+#   osd brightness up|down      screen, perceived steps like the slider
 #   osd wake                    keep the output awake for a moment (sliders)
-# The key binds (hypr/binds.lua) call this. The change itself happens here, so
-# the keys keep working when the pill daemon is not running; the daemon only
-# gets told what to show (one word into its FIFO, ~1 ms). Volume is the
-# exception: with the pill running, the pill changes it (faster, see below).
+# The key binds (hypr/binds.lua) call this. The shell knows the levels: it shows the
+# new one at once and changes it in the background (one line into its FIFO, ~1 ms).
+# When it is not running, the keys work all the same: the change happens here.
 set -uo pipefail
 run=${XDG_RUNTIME_DIR:-/tmp}
 sink=@DEFAULT_AUDIO_SINK@
 source=@DEFAULT_AUDIO_SOURCE@
 
-# Volume keys are silent (the pill shows the level). Only "up" at 100 % gives a
-# soft low note: it does not go further (at most every 0.25 s).
-# Sound: assets/make-sounds.py
-at_max() {
-    local v
-    v=$(wpctl get-volume $sink) || return 1
-    v=${v#Volume: }; v=${v%% *}          # "1.00" (or "0.95", "1.00 [MUTED]")
-    (( 10#${v/./} >= 100 ))
-}
-limit() {
-    local last=0 now=${EPOCHREALTIME/[.,]/}
-    { read -r last <"$run/osd.limit"; } 2>/dev/null
-    (( now - last < 250000 )) && return   # a held key would rattle
-    echo "$now" >"$run/osd.limit"
-    pw-play --media-role event --latency 15ms "$HOME/.local/share/sounds/slate/limit.oga" >/dev/null 2>&1 &
-}
 # The speakers sleep after 5 s of silence and take ~300 ms to wake, so a
 # feedback sound came late. While the volume is being changed, a silent stream
 # keeps them awake until 6 s after the last change (restarted on every change).
@@ -42,43 +25,27 @@ wake() {
     echo $! >"$run/osd.wake"
 }
 
-# The pill is running: it changes the volume itself (it knows the level, shows
-# the new one at once, wpctl follows in its background; ~/.local/bin/osd-pill)
+case "$1 ${2-}" in
+"wake ") wake; exit 0 ;;
+"volume up"|"volume down"|"volume mute"|"mic mute"|"brightness up"|"brightness down") ;;
+*) sed -n '2,7s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac
+[[ $1 == volume ]] && wake
+
 pid=
-{ read -r pid <"$run/osd.pid"; } 2>/dev/null
-pill=
-[[ -p $run/osd.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null && pill=1
-if [[ -n $pill && $1 == volume && ${2-} =~ ^(up|down|mute)$ ]]; then
-    echo "volume-$2" >"$run/osd.fifo"
-    wake
+{ read -r pid <"$run/popup-cmd/shell.pid"; } 2>/dev/null
+if [[ -p $run/popup-cmd/shell.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
+    echo "osd-pill $1 $2" >"$run/popup-cmd/shell.fifo"
     exit 0
 fi
 
-case "$1 ${2-}" in
-"volume up")      wake; at_max && limit; wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
-"volume down")    wake; wpctl set-mute $sink 0; wpctl set-volume $sink 5%- ;;
-"volume mute")    wake; wpctl set-mute $sink toggle ;;
-"wake ")          wake; exit 0 ;;
-"mic mute")       wpctl set-mute $source toggle ;;
-"brightness up")  brightnessctl -q -e2 -n1 set 5%+ ;;
+case "$1 $2" in
+"volume up")       wpctl set-mute $sink 0; wpctl set-volume -l 1 $sink 5%+ ;;
+"volume down")     wpctl set-mute $sink 0; wpctl set-volume $sink 5%- ;;
+"volume mute")     wpctl set-mute $sink toggle ;;
+"mic mute")        wpctl set-mute $source toggle ;;
+"brightness up")   brightnessctl -q -e2 -n1 set 5%+ ;;
 "brightness down") brightnessctl -q -e2 -n1 set 5%- ;;
-*) sed -n '2,5s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
-
-if [[ -n $pill ]]; then
-    echo "$1" >"$run/osd.fifo"
-elif [[ -n ${WAYLAND_DISPLAY-} ]]; then
-    # The pill is gone (it died once after a screen change and stayed away for
-    # days): start it again and hand it this change as soon as it listens
-    rm -f "$run/osd.pid"
-    setsid -f "$HOME/.local/bin/osd-pill" >/dev/null 2>&1
-    (
-        for _ in {1..40}; do
-            sleep 0.05
-            { read -r pid <"$run/osd.pid"; } 2>/dev/null || continue
-            [[ -p $run/osd.fifo ]] || continue
-            timeout 2 sh -c 'echo "$1" >"$2"' _ "$1" "$run/osd.fifo"
-            break
-        done
-    ) &
-fi
+# the shell is gone: start it again, so the next key shows the pill
+[[ -n ${WAYLAND_DISPLAY-} ]] && "$HOME/.local/bin/popup-cmd" shell start &

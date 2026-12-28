@@ -4,7 +4,7 @@
 // The slate shell: all menus in one process (Quickshell, QML).
 //
 //   qs -c slate                          start it (login: hypr/vars.lua M.background)
-//   popup-cmd power-popup toggle         open a menu, same commands as the GTK popups
+//   popup-cmd power-popup toggle         open a menu, from key binds and bar clicks
 //
 // ui/     shared parts: Theme (colors, texts), Popup (the frame), rows, buttons
 // menus/  one file per menu, each a Popup with the name popup-cmd uses
@@ -20,6 +20,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "menus"
+import "menus/notifications"
+import "ui"
 
 ShellRoot {
     id: shell
@@ -47,6 +49,7 @@ ShellRoot {
         "claude-prompt": claude,
         "wallpaper-menu": wallpaper,
         "keybinds": keybinds,
+        "notification-center": center,
     })
 
     PowerMenu { id: power }
@@ -80,6 +83,12 @@ ShellRoot {
     PromptMenu { id: claude; claude: true }
     WallpaperMenu { id: wallpaper }
     KeybindsMenu { id: keybinds }
+    // the notification daemon: cards top right, the list behind the bell in the bar
+    Backend { id: daemon; name: "notifications"; environment: ({ SLATE_ACCENT: String(Theme.accent) }) }
+    Toasts { daemon: daemon }
+    NotificationCenter { id: center; daemon: daemon }
+    // volume and brightness keys (~/.local/bin/osd)
+    Osd { id: osd; sound: sound; light: brightness; onClicked: menu => shell.run(menu + " show --center") }
     TimerBadge { menu: timer; onClicked: shell.run("timer-popup toggle --center") }
 
     // ~/.local/bin/popup-cmd writes "power-popup toggle --center" into this FIFO
@@ -104,12 +113,12 @@ ShellRoot {
         function run(line: string): void { shell.run(line); }
     }
 
-    // One menu at a time, also next to the GTK popups that have not moved here yet
-    // (the other way round: layer.opened in hypr/rules.lua)
+    // One menu at a time, also next to the volume mixer and the terminals that pop up from
+    // the bar (the other way round: layer.opened in hypr/rules.lua)
     Connections {
         target: Hyprland
         function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "openwindow" && event.parse(4)[2].startsWith("popup."))
+            if (event.name === "openwindow" && ["org.pulseaudio.pavucontrol", "popup-term"].includes(event.parse(4)[2]))
                 shell.closeAll();
             // another window got the focus (a key bind), or the workspace changed
             else if (event.name === "activewindowv2" && event.data && event.data !== shell.lastWindow) {
@@ -139,6 +148,8 @@ ShellRoot {
                     menu.close();
             return;
         }
+        if (name === "osd-pill")
+            return osd.run(command, options[0]);
         const menu = menus[name];
         if (!menu)
             return;

@@ -97,7 +97,7 @@ Popup {
         menu: menu
         width: 380
         size: 16
-        placeholder: Theme.tr("rofi.launcher")
+        placeholder: Theme.tr("prompt.launcher")
         onTextChanged: { grid.currentIndex = 0; grid.positionViewAtBeginning(); }
     }
     GridView {
@@ -175,5 +175,5 @@ Popup {
             }
         }
     }
-    Hint { text: Theme.tr("rofi.launcher_hint") }
+    Hint { text: Theme.tr("prompt.launcher_hint") }
 }

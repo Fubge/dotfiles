@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bell in the bar (waybar custom/notifications): count of new notifications,
-# a sleeping bell while do not disturb is on. The daemon (~/.local/bin/notifications)
+# a sleeping bell while do not disturb is on. The daemon (slate shell)
 # writes the waybar JSON line to $XDG_RUNTIME_DIR/notifications.status and
 # sends the D-Bus signal Changed; this prints the file now and on every signal.
 set -uo pipefail

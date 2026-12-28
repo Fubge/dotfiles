@@ -7,7 +7,7 @@ gaps_out  = 16                       # between windows and screen edge (also bar
 font      = "JetBrainsMono Nerd Font"
 font_ui   = "Noto Sans"
 
-# Big centered overlays (wallpaper picker, shortcuts, clipboard) all share
+# Big centered overlays (wallpaper picker, shortcuts, Claude) all share
 # one frame: same size, same top edge, same search pill
 overlay_width  = 1300
 overlay_height = 760

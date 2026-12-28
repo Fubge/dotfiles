@@ -37,7 +37,6 @@ NAMES = [
     (r"org\.gnome\.NetworkDisplays", T("flair.cast")),
     (r"claude_pad", "Claude"),
     (r"[Ss]potify", "Spotify"),
-    (r"popup\.brightness", T("flair.brightness")),
 ]
 MAX_LEN = 16             # longer names end in "…": the left pill must not reach the clock
 WIFI_HOLD = 4.0          # seconds the Wi-Fi name stays before it is erased

@@ -143,8 +143,6 @@ not_game = { de = "Kein Spiel mehr", en = "Not a game any more" }
 title       = { de = "Benachrichtigungen", en = "Notifications" }
 dnd_note    = { de = "Bitte nicht stören: nur Kritisches poppt auf", en = "Do not disturb: only critical ones pop up" }
 clear_all   = { de = "Alle löschen", en = "Clear all" }
-dnd_on      = { de = "Bitte nicht stören: an", en = "Do not disturb: on" }
-dnd_off     = { de = "Bitte nicht stören: aus", en = "Do not disturb: off" }
 caught_up   = { de = "Alles erledigt", en = "All caught up" }
 today       = { de = "Heute", en = "Today" }
 yesterday   = { de = "Gestern", en = "Yesterday" }
@@ -450,7 +448,7 @@ web = { de = "sucht im Web", en = "searches the web" }
 [strings.wallpaper]
 shuffle  = { de = "Zufällig", en = "Shuffle" }
 
-[strings.rofi]
+[strings.prompt]
 filter          = { de = "Filtern …", en = "Filter..." }
 launcher        = { de = "Apps oder das Web durchsuchen", en = "Search apps or the web" }
 launcher_hint   = { de = "Enter  öffnen      ·      kein Treffer? Enter sucht im Web      ·      Esc  schließen", en = "Enter  open      ·      no match? Enter searches the web      ·      Esc  close" }

@@ -27,49 +27,13 @@ for class, size in pairs(v.popup.classes) do
     })
 end
 
-for _, class in ipairs(v.popup.placed) do
-    hl.window_rule({
-        name = "popup-" .. class,
-        match = { class = escape(class) },
-        float = true,
-        pin = true,
-        move = { "cursor_x-window_w*0.5", tostring(v.popup.top) },   -- until it places itself
-    })
-end
-
--- Overlays: same size and spot as the rofi overlays (horizontally centered)
-for _, class in ipairs(v.overlays) do
-    hl.window_rule({
-        name = "overlay-" .. class,
-        match = { class = escape(class) },
-        float = true,
-        pin = true,
-        size = v.overlay.size,
-        move = { "monitor_w*0.5-" .. v.overlay.size[1] // 2, tostring(v.overlay.top) },
-        rounding = v.overlay.rounding,
-    })
-end
-
 local function is_popup(win)
-    if v.popup.classes[win.class] then
-        return true
-    end
-    for _, class in ipairs(v.popup.placed) do
-        if win.class == class then
-            return true
-        end
-    end
-    for _, class in ipairs(v.overlays) do
-        if win.class == class then
-            return true
-        end
-    end
-    return false
+    return v.popup.classes[win.class] ~= nil
 end
 
 -- Menus of the slate shell (Quickshell) are layers, not windows
 local shell_menus = 0       -- how many are open
--- A GTK popup that opens over a slate menu: the menu goes away, and the focus it
+-- A popup window that opens over a slate menu: the menu goes away, and the focus it
 -- had jumps to the window behind. The popup must not close from that; it gets the
 -- focus once the menu is gone (layer.closed below)
 local replacing = nil
@@ -506,16 +470,7 @@ hl.window_rule({
     center = true,
 })
 
--- rofi menus: blur the translucent panel and dim the desktop behind it
-hl.layer_rule({
-    name = "rofi",
-    match = { namespace = "^rofi$" },
-    blur = true,
-    ignore_alpha = 0.1,
-    dim_around = true,
-})
-
--- A menu of the slate shell closes the GTK popups too: it is a layer and
+-- A menu of the slate shell closes these popups too: it is a layer and
 -- takes no window focus, so window.active above does not fire
 hl.on("layer.opened", function(layer)
     if not layer or layer.namespace ~= "slate-popup" then
@@ -560,7 +515,7 @@ hl.layer_rule({
     ignore_alpha = 0.5,
 })
 
--- Volume / brightness pill (~/.local/bin/osd-pill) slides up by itself
+-- Volume / brightness pill (slate shell, menus/Osd.qml) slides up by itself
 hl.layer_rule({
     name = "osd",
     match = { namespace = "^osd$" },
@@ -569,7 +524,7 @@ hl.layer_rule({
     ignore_alpha = 0.5,
 })
 
--- Notification cards (~/.local/bin/notifications) animate themselves; the
+-- Notification cards (slate shell, menus/notifications/Toasts.qml) animate themselves; the
 -- blur only goes behind the cards, not the see-through gaps between them
 hl.layer_rule({
     name = "notifications",

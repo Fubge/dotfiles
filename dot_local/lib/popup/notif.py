@@ -1,38 +1,14 @@
-"""Shared bits of the notification daemon (~/.local/bin/notifications) and the
-notification center (~/.local/bin/notification-center): app icons, glyphs,
-text helpers, where the history lives and the daemon's own D-Bus interface.
+"""How a notification looks as data (notifications-backend.py): which glyph and color
+stand for an app, and its text cleaned up.
 
-Icons: apps get their real icon from the icon theme (Papirus-Dark, like the
-launcher), found through the desktop entry the app names or its own name.
-System messages (battery, Wi-Fi, volume...) and apps without an icon get a
-Nerd Font glyph on a rounded square in a palette color instead.
+Apps get their real icon from the icon theme (NotifIcon.qml looks it up). System
+messages (battery, Wi-Fi, volume...) and apps without an icon get a Nerd Font glyph
+on a rounded square in a palette color instead.
 """
 import html
-import os
 import re
-import time
 
 from i18n import T
-
-STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")),
-                     "notifications")
-HISTORY = os.path.join(STATE, "history.json")       # {"dnd", "read_at", "items": [...]}
-IMAGES = os.path.join(STATE, "images")              # <id>.png: pictures for the center
-BAR_STATUS = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "notifications.status")
-
-NAME = "org.freedesktop.Notifications"
-PATH = "/org/freedesktop/Notifications"
-CENTER_IFACE = "dotfiles.Notifications.Center"
-CENTER_XML = """<node><interface name="dotfiles.Notifications.Center">
-  <method name="Get"><arg type="s" direction="out"/></method>
-  <method name="Remove"><arg type="u" direction="in"/></method>
-  <method name="Clear"/>
-  <method name="SetDnd"><arg type="b" direction="in"/></method>
-  <method name="ToggleDnd"/>
-  <method name="MarkRead"/>
-  <method name="Invoke"><arg type="u" direction="in"/></method>
-  <signal name="Changed"/>
-</interface></node>"""
 
 # Nerd Font glyphs (Material Design), written as escapes: editors drop them
 G = {
@@ -96,86 +72,6 @@ def pick(app, entry="", icon=""):
     return G["bell"], "accent", False
 
 
-_icon_cache = {}
-
-
-def app_gicon(app, entry="", icon=""):
-    """The app's real icon (a Gio.Icon the icon theme has), or None."""
-    key = (app, entry, icon)
-    if key in _icon_cache:
-        return _icon_cache[key]
-    from gi.repository import Gdk, Gio, Gtk
-
-    theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-
-    def usable(gicon):
-        if gicon is None:
-            return None
-        if isinstance(gicon, Gio.ThemedIcon):
-            return gicon if any(theme.has_icon(n) for n in gicon.get_names()) else None
-        if isinstance(gicon, Gio.FileIcon):
-            return gicon if gicon.get_file().query_exists() else None
-        return None
-
-    def desktop(name):
-        for n in (name, name.lower(), name.lower().replace(" ", "-")):
-            try:
-                info = Gio.DesktopAppInfo.new(n + ".desktop")
-            except TypeError:
-                info = None
-            if info:
-                found = usable(info.get_icon())
-                if found:
-                    return found
-        return None
-
-    found = None
-    names = [n for n in (entry, app) if n]
-    for n in names:
-        found = desktop(n)
-        if found:
-            break
-    if not found:
-        for n in names:
-            for cand in (n.lower(), n.lower().replace(" ", "-")):
-                if theme.has_icon(cand):
-                    found = Gio.ThemedIcon.new(cand)
-                    break
-            if found:
-                break
-    if not found and icon and not icon.startswith(("/", "file://")) \
-            and not icon.startswith(GENERIC_ICONS) and theme.has_icon(icon):
-        found = Gio.ThemedIcon.new(icon)
-    if not found and len(app) >= 3:
-        # "Spotify" -> spotify-launcher.desktop: only when the app's name is in it
-        for group in Gio.DesktopAppInfo.search(app):
-            for desktop_id in group[:1]:
-                info = Gio.DesktopAppInfo.new(desktop_id)
-                if info and app.lower() in (info.get_name() or "").lower():
-                    found = usable(info.get_icon())
-            if found or group:
-                break
-    _icon_cache[key] = found
-    return found
-
-
-def icon_widget(app, entry="", icon="", urgency=1, size=24, css="notif-icon"):
-    """Real app icon, or the glyph on a rounded square. Returns the widget."""
-    from gi.repository import Gtk
-
-    glyph, color, system = pick(app, entry, icon)
-    if urgency >= 2:
-        color = "red"
-        if glyph == G["bell"]:
-            glyph = G["alert"]
-    gicon = None if system or urgency >= 2 else app_gicon(app, entry, icon)
-    if gicon:
-        img = Gtk.Image(gicon=gicon, pixel_size=size, css_classes=[css, "app"],
-                        valign=Gtk.Align.CENTER)
-        return img
-    return Gtk.Label(label=glyph, css_classes=[css, "tint-" + color], valign=Gtk.Align.CENTER)
-
-
 def body_markup(text):
     """The spec's small markup subset for Pango: keep <b> <i> <u>, links
     become their text, other tags go, everything else is escaped."""
@@ -188,30 +84,14 @@ def body_markup(text):
     return "".join(out).strip()
 
 
-def plain(text):
-    """Body without markup (for one-line previews)."""
-    return html.unescape(re.sub(r"<[^>]*>", "", text)).strip()
-
-
-def age_text(when, now=None):
-    seconds = (now or time.time()) - when
-    m = int(seconds // 60)
-    if m < 1:
-        return "now"
-    if m < 60:
-        return f"{m} min"
-    if m < 24 * 60:
-        return f"{m // 60} h"
-    return time.strftime("%d.%m.", time.localtime(when))
-
-
-def day_label(when, now=None):
-    """Section of the center: Today, Yesterday, Earlier."""
-    now = now or time.time()
-    today = time.localtime(now)
-    midnight = time.mktime((today.tm_year, today.tm_mon, today.tm_mday, 0, 0, 0, 0, 0, -1))
-    if when >= midnight:
-        return T("notif.today")
-    if when >= midnight - 86400:
-        return T("notif.yesterday")
-    return T("notif.earlier")
+def tidy(app, summary, body, has_value):
+    """No echoes: "Volume / Volume / 62 %" becomes the header plus the bar."""
+    app_name = app or T("notif.fallback_app")
+    if app_name.islower():                  # "discord" -> "Discord"
+        app_name = app_name[0].upper() + app_name[1:]
+    lines = [t for t in (summary.strip(), body.strip()) if t]
+    if lines and lines[0].lower() == app_name.lower():
+        lines.pop(0)
+    if has_value:
+        lines = [t for t in lines if not re.fullmatch(r"\d+\s*%?", t)]
+    return app_name, (lines[0] if lines else ""), (lines[1] if len(lines) > 1 else "")
