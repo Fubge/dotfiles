@@ -1,0 +1,47 @@
+pragma Singleton
+// Colors, fonts and texts of the shell, generated from .chezmoidata
+// (palette.toml, design.toml, locale.toml): never write a color anywhere else.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+{{- range $name, $value := .palette }}
+    readonly property color {{ $name | camelcase | untitle }}: "{{ $value }}"
+{{- end }}
+
+    readonly property int rounding: {{ .design.rounding }}
+    readonly property int border: {{ .design.border }}
+    readonly property string font: "{{ .design.font }}"
+    readonly property string fontUi: "{{ .design.font_ui }}"
+
+    readonly property int popupTop: 46      // just below the bar, as M.popup.top in hypr/vars.lua
+    readonly property int edge: {{ .design.gaps_out }}
+
+    function alpha(c: color, a: real): color {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
+    // Nerd Font icon by code point: editors drop the glyphs themselves
+    function glyph(code: int): string {
+        return String.fromCodePoint(code);
+    }
+
+    // Text from the language file: tr("power.left", { time: "2 h" })
+    function tr(key: string, args: var): string {
+        let text = strings[key] ?? key;
+        for (const name in args ?? {})
+            text = text.replace("{" + name + "}", args[name]);
+        return text;
+    }
+    readonly property var strings: JSON.parse(stringsFile.text() || "{}")
+    FileView {
+        id: stringsFile
+        path: Quickshell.env("HOME") + "/.config/popups/strings.json"
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+    }
+}

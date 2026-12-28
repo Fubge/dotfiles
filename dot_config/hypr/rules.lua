@@ -497,6 +497,28 @@ hl.layer_rule({
     dim_around = true,
 })
 
+-- A menu of the slate shell closes the GTK popups too: it is a layer and
+-- takes no window focus, so window.active above does not fire
+hl.on("layer.opened", function(layer)
+    if not layer or layer.namespace ~= "slate-popup" then
+        return
+    end
+    for _, win in ipairs(hl.get_windows()) do
+        if is_popup(win) then
+            hl.dispatch(hl.dsp.window.close({ window = win }))
+        end
+    end
+end)
+
+-- Quickshell menus (~/.config/quickshell/slate): blur only behind the card,
+-- not in its transparent corners
+hl.layer_rule({
+    name = "slate-popup",
+    match = { namespace = "^slate-popup$" },
+    blur = true,
+    ignore_alpha = 0.5,
+})
+
 -- Timer tab below the bar (~/.local/bin/timer-popup) slides out by itself
 hl.layer_rule({
     name = "timer-badge",

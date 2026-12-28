@@ -178,11 +178,16 @@ Files ending in `.tmpl` are generated from these values.
   for pavucontrol. Click an icon to mute that slider, `m` mutes the output.
 - Clicking the brightness icon opens a slider, with the keyboard backlight levels below
   it on laptops that have one. All these popups and the shortcut overview are small GTK4
-  scripts (`wifi-popup`, `bluetooth-popup`, `sound-popup`, `power-popup`, `session-popup`,
+  scripts (`wifi-popup`, `bluetooth-popup`, `sound-popup`, `session-popup`,
   `brightness-popup`, `list-menu-popup`, `pet-picker`, `keybinds`) styled by
   `popups/style.css`. All but the overview stay
   resident and only hide (`~/.local/lib/popup/resident.py`, autostart `--hidden`,
   restarted by `chezmoi apply` when their code changes): they open instantly.
+- The menus are moving to **Quickshell** (QML): one process, the slate shell
+  (`~/.config/quickshell/slate`, one file per menu in `menus/`), instead of one GTK process
+  each. Moved so far: power (`SUPER+P`). Same commands as before
+  (`popup-cmd power-popup toggle`); it reloads itself when a file changes, and
+  `qs -c slate log` shows errors.
 
 ## Claude scratchpad
 

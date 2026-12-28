@@ -5,6 +5,8 @@ charger and battery, set in the system menu (SUPER+ALT+Space -> lock & idle).
     idle-config write   write the hypridle config for the current power source
     idle-config apply   write it and restart hypridle if it changed
     idle-config watch   keep doing that whenever the charger comes or goes
+    idle-config lid on|suspend
+                        what closing the lid does, for charger and battery
     idle-config show    print the steps in use (seconds, 0 = never)
     idle-config dim | undim | suspend
                         the dim and suspend steps themselves (hypridle runs them)
@@ -243,6 +245,12 @@ def main():
         undim()
     elif cmd == ["suspend"]:
         suspend()
+    elif cmd == ["lid"] and sys.argv[2:] in (["on"], ["suspend"]):
+        idle = settings.get("idle")
+        settings.update("idle", {src: dict(idle.get(src, {}), lid=sys.argv[2])
+                                 for src in ("ac", "battery")})
+        subprocess.run(["hyprctl", "eval", "Slate.apply('idle')"], stdout=subprocess.DEVNULL)
+        apply()
     elif cmd == ["show"]:
         for source in ("ac", "battery"):
             print(source, steps(source))

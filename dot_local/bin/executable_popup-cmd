@@ -4,10 +4,25 @@
 #   popup-cmd power-popup toggle --center
 # Writes the command into the running popup's FIFO (~5 ms; the popup's own
 # Python client needs ~80 ms). No popup running: runs SCRIPT, which starts one.
+#
+# A menu that moved to the slate shell (Quickshell, ~/.config/quickshell/slate)
+# has no script in ~/.local/bin any more: its command goes to the shell's FIFO.
 dir=${XDG_RUNTIME_DIR:-/tmp}/popup-cmd
 script=$1
 shift
 pid=
+
+if [[ ! -x $HOME/.local/bin/$script ]]; then
+    { read -r pid <"$dir/shell.pid"; } 2>/dev/null
+    if [[ -z $pid ]] || ! kill -0 "$pid" 2>/dev/null; then      # not running: start it
+        rm -f "$dir/shell.pid"
+        setsid -f uwsm-app -- qs -c slate --no-duplicate >/dev/null 2>&1
+        for _ in {1..60}; do [[ -s $dir/shell.pid ]] && break; sleep 0.05; done
+    fi
+    [[ -p $dir/shell.fifo ]] && echo "$script $*" >"$dir/shell.fifo"
+    exit
+fi
+
 { read -r pid <"$dir/$script.pid"; } 2>/dev/null
 if [[ -p $dir/$script.fifo && -n $pid ]] && kill -0 "$pid" 2>/dev/null; then
     echo "$*" >"$dir/$script.fifo"

@@ -64,6 +64,7 @@ M.hidden = {
 M.background = {
     "kitty -1 --start-as=hidden",         -- the kitty server every terminal window lives in (M.terminal)
     M.bin .. "notifications",             -- notification cards (replaces dunst)
+    "qs -c slate --no-duplicate",         -- slate shell: the Quickshell menus (~/.config/quickshell/slate)
     M.bin .. "osd-pill",                  -- volume / brightness pill (keys: ~/.local/bin/osd)
     "wl-paste --watch cliphist store",   -- clipboard history
     M.bin .. "game-watch",                -- GameMode for every game
@@ -85,7 +86,6 @@ M.popups = {
     M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
     M.bin .. "timer-popup --hidden",      -- kitchen timers (SUPER+SHIFT+T); also rings them
     M.bin .. "brightness-popup --hidden", -- brightness slider
-    M.bin .. "power-popup --hidden",      -- power popup (battery, profile)
     M.bin .. "session-popup --hidden",    -- lock / reboot / shut down
     M.bin .. "system-menu --hidden",      -- system menu / settings (SUPER+ALT+Space)
     M.bin .. "task-popup --hidden",       -- new task for Claude (SUPER+T)
@@ -148,7 +148,6 @@ M.popup = {
         "popup.sound",   -- volume, outputs, app volumes (~/.local/bin/sound-popup)
         "popup.bluetooth", -- devices, pairing (~/.local/bin/bluetooth-popup)
         "popup.wifi",    -- networks, password, forget (~/.local/bin/wifi-popup)
-        "popup.power",   -- battery, power profile (~/.local/bin/power-popup)
         "popup.session", -- lock, reboot, shut down; centered (~/.local/bin/session-popup)
         "popup.brightness", -- screen + keyboard backlight (~/.local/bin/brightness-popup)
         "popup.clipboard",  -- clipboard history; centered (~/.local/bin/clipboard-popup)

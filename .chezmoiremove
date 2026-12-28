@@ -5,3 +5,4 @@
 .local/bin/rofi-wifi
 .local/bin/rofi-power
 .config/rofi/menu.rasi
+.local/bin/power-popup
