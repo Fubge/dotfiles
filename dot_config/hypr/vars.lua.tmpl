@@ -15,10 +15,6 @@ M.launch      = "uwsm-app -- "
 M.terminal    = "kitty -1"
 M.browser     = "vivaldi"
 M.fileManager = "dolphin"
--- App launcher; text without a matching app is searched on the web.
--- rofi itself starts without uwsm (faster), the apps it starts get their scope
-M.menu        = "rofi -show combi -modes combi,web:" .. os.getenv("HOME") .. "/.local/bin/rofi-web-mode -combi-modes web,drun -display-combi Apps -theme launcher"
-    .. " -run-command 'uwsm-app -- {cmd}'"
 M.bin         = os.getenv("HOME") .. "/.local/bin/"
 -- Apps whose window SUPER+X keeps (lowercase window classes) and what it does
 -- instead; SUPER+SHIFT+X really closes them. Spotify: hide its workspace (keeps
@@ -77,7 +73,6 @@ M.background = {
 M.popups = {
     after = 2, step = 0.2,
     M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
-    M.bin .. "keybinds --hidden",         -- shortcut overview (SUPER+H)
 }
 -- The big apps, one after another (Spotify: M.hidden above, at 7 s)
 M.later = {

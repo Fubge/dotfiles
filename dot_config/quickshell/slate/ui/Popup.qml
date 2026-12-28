@@ -20,6 +20,8 @@ PanelWindow {
     property int cardWidth: 424
     property real cardAlpha: 0.9
     property int padding: 14
+    property int radius: Theme.rounding
+    property int topAt: 0                   // px from the top of the screen, centered: overlays
     property alias spacing: column.spacing
     default property alias content: column.data
     property alias corner: corner.data      // right end of the title line (a Switch)
@@ -61,11 +63,13 @@ PanelWindow {
     margins {
         left: {
             const w = win.screen?.width ?? 0;
-            const x = win.centered ? w / 2 : win.cursorX;
+            const x = win.centered || win.topAt ? w / 2 : win.cursorX;
             return Math.max(Theme.edge, Math.min(x - win.cardWidth / 2, w - win.cardWidth - Theme.edge));
         }
         top: {
             const h = win.screen?.height ?? 0;
+            if (win.topAt)
+                return Math.max(Theme.edge, Math.min(win.topAt, h - win.implicitHeight - Theme.edge));
             if (!win.centered)
                 return Theme.popupTop;
             return Math.max(Theme.edge, Math.min((h - (win.anchorHeight || win.implicitHeight)) / 2, h - win.implicitHeight - Theme.edge));
@@ -76,7 +80,7 @@ PanelWindow {
         centered = center;
         fromMenu = menu;
         prepare(() => {
-            if (center)
+            if (center || topAt)
                 present();
             else
                 cursor.connected = true;    // present() once Hyprland answered
@@ -101,6 +105,7 @@ PanelWindow {
         tag = "shell-" + title;
         visible = true;
         shownAt = Date.now();
+        mouseAt = Qt.point(-1, -1);
         (firstFocus ?? card).forceActiveFocus();
         title.restart();
         enter();
@@ -131,6 +136,17 @@ PanelWindow {
 
     // who turned the bar tooltips off (~/.local/bin/bar-tooltips)
     property string tag
+
+    // Did the mouse really move? A row that appears or scrolls under a resting one gets
+    // events too, and must not take the choice away from the keyboard
+    property point mouseAt: Qt.point(-1, -1)
+    function pointed(area: Item, event: var): bool {
+        const p = area.mapToItem(null, event.x, event.y);
+        const known = mouseAt.x >= 0, far = Math.abs(p.x - mouseAt.x) + Math.abs(p.y - mouseAt.y) > 2;
+        if (!known || far)
+            mouseAt = p;
+        return known && far;
+    }
 
     // Rows slide in, 28 ms apart
     function enter(): void {
@@ -184,7 +200,7 @@ PanelWindow {
         width: win.cardWidth
         implicitHeight: column.implicitHeight + win.padding * 2
         height: implicitHeight
-        radius: Theme.rounding
+        radius: win.radius
         color: Theme.alpha(Theme.bg, win.cardAlpha)
         border { width: Theme.border; color: Theme.accent }
         focus: true

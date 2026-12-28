@@ -174,7 +174,7 @@ Popup {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onPositionChanged: menu.chosen = row.modelData
+                    onPositionChanged: event => { if (menu.pointed(this, event)) menu.chosen = row.modelData; }
                     onClicked: menu.answer(row.modelData)
                 }
             }

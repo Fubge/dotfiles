@@ -345,7 +345,6 @@ uptime   = { de = "läuft seit {time}", en = "up {time}" }
 [strings.flair]
 volume     = { de = "Lautstärke", en = "Volume" }
 files      = { de = "Dateien", en = "Files" }
-shortcuts  = { de = "Tastenkürzel", en = "Shortcuts" }
 brightness = { de = "Helligkeit", en = "Brightness" }
 cast       = { de = "Fernseher", en = "TV" }
 
@@ -444,6 +443,12 @@ cancel     = { de = "Stopp", en = "Stop" }
 running_one   = { de = "{n} läuft schon · noch einer?", en = "{n} running · one more?" }
 running_other = { de = "{n} laufen schon · noch einer?", en = "{n} running · one more?" }
 hint       = { de = "Enter startet · ↑↓ / Scrollen: ±1 Min · Alt+1–6", en = "Enter starts · ↑↓ / scroll: ±1 min · Alt+1–6" }
+
+[strings.launcher]
+web = { de = "sucht im Web", en = "searches the web" }
+
+[strings.wallpaper]
+shuffle  = { de = "Zufällig", en = "Shuffle" }
 
 [strings.rofi]
 filter          = { de = "Filtern …", en = "Filter..." }

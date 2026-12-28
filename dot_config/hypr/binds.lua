@@ -6,8 +6,7 @@ local run = function(cmd)
     return hl.dsp.exec_cmd(v.launch .. cmd)
 end
 -- Menus and popups start directly: a systemd scope (uwsm) costs time on every
--- press, and they are no apps (resident popups get their command through
--- popup-cmd, ~5 ms; rofi starts apps through uwsm itself, vars.lua M.menu)
+-- press, and they are no apps (popup-cmd tells the slate shell, ~5 ms)
 local menu = function(cmd)
     return hl.dsp.exec_cmd(cmd)
 end
@@ -80,9 +79,9 @@ bind(mod .. " + Y", function()
     hl.dispatch(run(v.browser .. " --app=https://www.youtube.com"))
     hl.dispatch(hl.dsp.focus({ workspace = "4" }))
 end, S.youtube)
-bind(mod .. " + space", menu(v.menu), S.launcher)
+bind(mod .. " + space", menu(v.bin .. "popup-cmd launcher toggle"), S.launcher)
 bind(mod .. " + V", menu(v.bin .. "popup-cmd clipboard-popup toggle --center"), S.clipboard)
-bind(mod .. " + Return", menu(v.bin .. "rofi-websearch"), S.websearch)
+bind(mod .. " + Return", menu(v.bin .. "popup-cmd web-prompt toggle"), S.websearch)
 bind(mod .. " + W", menu(v.bin .. "wallpaper pick"), S.wallpaper)
 bind(mod .. " + H", menu(v.bin .. "popup-cmd keybinds toggle"), S.overview)
 bind(mod .. " + C", hl.dsp.exec_cmd(v.bin .. "claude-pad toggle"), S.claude)

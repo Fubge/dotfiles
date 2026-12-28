@@ -162,7 +162,7 @@ Popup {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: button.forceActiveFocus()
+                    onPositionChanged: event => { if (menu.pointed(this, event)) button.forceActiveFocus(); }
                     onClicked: menu.pick(button.index)
                 }
 

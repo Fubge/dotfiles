@@ -238,8 +238,7 @@ Popup {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        // not when the grid only appears under a resting mouse
-                        onPositionChanged: menu.chosen = tile.index
+                        onPositionChanged: event => { if (menu.pointed(this, event)) menu.chosen = tile.index; }
                         onClicked: menu.pick(tile.index)
                     }
                 }

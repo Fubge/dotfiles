@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # wallpaper: choose and switch wallpapers (hyprpaper backend).
-#   wallpaper pick        grid menu with previews (SUPER+W)
+#   wallpaper pick        picker with previews (SUPER+W, slate shell: WallpaperMenu.qml)
+#   wallpaper list        the images for the picker, with their previews
 #   wallpaper set FILE    set a specific image (until the next login)
 #   wallpaper login FILE  set the login screen (SDDM) background
+#   wallpaper both FILE   desktop and login screen
 #   wallpaper shuffle     switch to shuffle mode: random image now and every 30 min
 #   wallpaper tick        called by the timer; changes image only in shuffle mode
 #   wallpaper random      at every login (wallpaper-random.service, before hyprpaper):
 #                         random desktop image + a different one for the login screen
-# In the menu: Enter = desktop, Shift+Enter = login screen, Ctrl+Enter = both.
 # Images come from ~/Pictures/Wallpapers (incl. subfolders, e.g. anime/).
 set -uo pipefail
 
@@ -16,9 +17,6 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
 thumbs="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-thumbs"
 login_dir=/var/lib/login-wallpaper   # user-owned, read by the SDDM theme "slate"
 mkdir -p "$state" "$thumbs"
-# visible texts from the language file (.chezmoidata/locale.toml)
-t() { jq -r --arg k "$1" '.[$k] // $k' ~/.config/popups/strings.json 2>/dev/null || echo "$1"; }
-
 list_images() {
     find -L "${dirs[@]}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
         2>/dev/null | sort
@@ -58,38 +56,15 @@ thumbnail() {   # cached 480x300 preview for the menu
     printf '%s' "$thumb"
 }
 
-pick() {
-    mapfile -t images < <(list_images)
-    if ((${#images[@]} > 0)) && [[ -n $(for i in "${images[@]}"; do t="$thumbs/$(printf '%s' "$i" | md5sum | cut -c1-16).jpg"; [[ -f $t ]] || echo x; done | head -1) ]]; then
-        notify-send -e -a Wallpapers -t 2000 "Wallpapers" "Creating previews..."
-    fi
-
-    local mode idx rc; mode=$(cat "$state/mode" 2>/dev/null || echo fixed)
-    idx=$({
-        printf '%s\0icon\x1f%s\n' "Shuffle$([[ $mode == shuffle ]] && echo ' (on)')" "media-playlist-shuffle"
-        for img in "${images[@]}"; do
-            name=$(basename "${img%.*}")
-            printf '%s\0icon\x1f%s\n' "$name" "$(thumbnail "$img")"
-        done
-    } | rofi -dmenu -i -show-icons -format i -p "Wallpaper" -theme overlay \
-        -kb-accept-alt "" -kb-accept-custom "" \
-        -kb-custom-1 "Shift+Return" -kb-custom-2 "Control+Return" -theme-str '
-        entry    { placeholder: "'"$(t rofi.wallpaper)"'"; }
-        listview { columns: 4; lines: 3; flow: horizontal; fixed-columns: true; spacing: 6px; }
-        element  { orientation: vertical; padding: 10px 8px 8px 8px; spacing: 6px; }
-        element-icon { size: 140px; horizontal-align: 0.5; }
-        element-text { font: @font-ui; horizontal-align: 0.5; }
-        textbox-hint { str: "'"$(t rofi.wallpaper_hint)"'"; }
-    ')
-    rc=$?   # rofi: 0 Enter, 10 Shift+Enter, 11 Ctrl+Enter, 1 Esc
-    [[ -n $idx ]] || return 0
-    if [[ $idx == 0 ]]; then
-        shuffle
-        return
-    fi
-    local img=${images[idx - 1]}
-    [[ $rc == 10 ]] || set_fixed "$img"
-    [[ $rc == 0 ]] || set_login "$img"
+# For the picker (WallpaperMenu.qml in the slate shell): what is in use, then one
+# line per image as soon as its preview exists
+list() {
+    local img
+    printf 'mode\t%s\n' "$(cat "$state/mode" 2>/dev/null || echo fixed)"
+    printf 'desktop\t%s\nlogin\t%s\n' "$(readlink "$state/current" 2>/dev/null)" "$(readlink "$state/login" 2>/dev/null)"
+    while IFS= read -r img; do
+        printf 'image\t%s\t%s\n' "$img" "$(thumbnail "$img")"
+    done < <(list_images)
 }
 
 shuffle() {
@@ -98,7 +73,9 @@ shuffle() {
 }
 
 case "${1:-pick}" in
-    pick) pick ;;
+    pick) exec "$HOME/.local/bin/popup-cmd" wallpaper-menu toggle --center ;;
+    list) list ;;
+    both) [[ -f ${2:-} ]] && set_fixed "$(realpath "$2")" && set_login "$(realpath "$2")" ;;
     set) [[ -f ${2:-} ]] && set_fixed "$(realpath "$2")" || { echo "usage: wallpaper set FILE" >&2; exit 1; } ;;
     login) [[ -f ${2:-} ]] && set_login "$(realpath "$2")" || { echo "usage: wallpaper login FILE" >&2; exit 1; } ;;
     shuffle) shuffle ;;
@@ -110,5 +87,5 @@ case "${1:-pick}" in
         [[ -n $login ]] && set_login "$login" quiet
         ;;
     tick) if [[ $(cat "$state/mode" 2>/dev/null) == shuffle ]]; then apply "$(random_image)"; fi ;;
-    *) sed -n '2,11p' "$0"; exit 1 ;;
+    *) sed -n '2,13p' "$0"; exit 1 ;;
 esac

@@ -4,7 +4,6 @@
 .local/bin/rofi-bluetooth
 .local/bin/rofi-wifi
 .local/bin/rofi-power
-.config/rofi/menu.rasi
 .local/bin/power-popup
 .local/bin/sound-popup
 .local/bin/bluetooth-popup
@@ -21,3 +20,9 @@
 .local/bin/calendar-popup
 .local/bin/event-popup
 .local/bin/system-menu
+.local/bin/keybinds
+.local/bin/rofi-web-mode
+.local/bin/rofi-websearch
+.config/rofi
+.local/share/applications/rofi.desktop
+.local/share/applications/rofi-theme-selector.desktop

@@ -5,7 +5,6 @@
 # - The notification daemon (~/.local/bin/notifications) restarts the same way.
 # - A change in a module that hyprland.lua requires (vars.lua, rules.lua...) did
 #   not always reach the running Hyprland (new popup class stayed open): reload.
-# {{ include "dot_local/bin/executable_keybinds" | sha256sum }}
 # {{ include "dot_config/popups/style.css.tmpl" | sha256sum }}
 # {{ include "dot_local/bin/executable_notifications" | sha256sum }}
 # {{ include "dot_local/bin/executable_notification-center" | sha256sum }}
@@ -27,7 +26,7 @@
 set -uo pipefail
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE-} ]] || exit 0    # not in a session (bootstrap)
 
-popups=(keybinds notification-center)
+popups=(notification-center)
 for p in "${popups[@]}"; do
     "$HOME/.local/bin/$p" quit
 done

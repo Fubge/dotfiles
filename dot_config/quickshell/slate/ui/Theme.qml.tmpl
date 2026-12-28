@@ -23,6 +23,14 @@ Singleton {
     readonly property int popupTop: 46      // just below the bar, as M.popup.top in hypr/vars.lua
     readonly property int edge: {{ .design.gaps_out }}
 
+    // big centered overlays (wallpapers, shortcuts), launcher and the prompt pills
+    readonly property int overlayWidth: {{ .design.overlay_width }}
+    readonly property int overlayHeight: {{ .design.overlay_height }}
+    readonly property int overlayTop: {{ .design.overlay_top }}
+    readonly property int launcherWidth: {{ .design.launcher_width }}
+    readonly property int launcherTop: {{ .design.launcher_top }}
+    readonly property int promptWidth: {{ .design.websearch_width }}
+
     function alpha(c: color, a: real): color {
         return Qt.rgba(c.r, c.g, c.b, a);
     }

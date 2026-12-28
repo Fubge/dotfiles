@@ -192,7 +192,7 @@ Popup {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onPositionChanged: list.currentIndex = row.index
+                onPositionChanged: event => { if (menu.pointed(this, event)) list.currentIndex = row.index; }
                 onClicked: event => menu.copy(row.modelData, !(event.modifiers & Qt.ShiftModifier))
             }
             Item {

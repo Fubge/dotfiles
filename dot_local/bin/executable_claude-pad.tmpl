@@ -7,6 +7,7 @@ its own special workspace (special:claude), like Spotify on special:music.
   claude-pad start     start it hidden (login autostart)
   claude-pad ask       SUPER+SHIFT+C: small prompt pill, the text goes into the
                        running session and the pad opens with the answer
+  claude-pad send TEXT  the same without the pill (send-hidden: the pad stays hidden)
   claude-pad menu      bar right click: new chat, resume, restart, quit
   claude-pad watch     waybar module custom/claude: the bar pet
   claude-pad pet NAME  pick the pet (mochi, kitty, bunny); the menu opens the
@@ -28,7 +29,6 @@ away again (ids in $RUN/notes), so no stale "Claude is done" stays behind.
 The last answer (first paragraph) is kept in $RUN/last: the notification and the
 quick prompt show it, so a reply can go straight back from the prompt pill.
 """
-import html
 import json
 import os
 import shutil
@@ -244,48 +244,25 @@ def send(text):
             break
 
 
-def ask():
-    """Prompt pill. After an answer or a question from Claude it shows that text
-    above the field, so this is also the reply box. Enter = send and open the
-    pad, Ctrl+Enter = send and stay hidden (the answer comes as a notification)."""
+def prompt(text, stay_hidden):
+    """From the prompt pill: send the text and open the pad, or stay hidden (the
+    answer comes as a notification)."""
     state = read_state()
-    theme = ASK_THEME
-    args = []
-    try:
-        with open(LAST) as f:
-            last = f.read().strip()
-    except OSError:
-        last = ""
-    if last and state in ("done", "waiting", "idle"):
-        args = ["-mesg", html.escape(last)]
-        theme += "mainbox { children: [ message, inputbar, textbox-hint ]; }\n"
-    pick = subprocess.run(["rofi", "-dmenu", "-p", "Claude", "-theme", "overlay",
-                           "-kb-accept-custom", "", "-kb-custom-1", "Control+Return",
-                           "-theme-str", theme, *args], capture_output=True, text=True)
-    query = pick.stdout.strip()
-    if not query or pick.returncode not in (0, 10):
-        return
     if not window():
         start()
     # the SessionStart hook flips "starting" to "idle" once Claude takes input
     wait_for(lambda: read_state() not in ("off", "starting"), 20)
     if state == "done":   # the answer was read in the pill
         set_state("idle")
-    send(query)
-    if pick.returncode == 0:
+    send(text)
+    if not stay_hidden:
         show()
 
 
-ASK_THEME = """
-window       { location: north; anchor: north; y-offset: {{ sub .design.launcher_top 30 }}px; width: {{ .design.websearch_width }}px; height: 0; padding: 20px 20px 12px 20px; }
-mainbox      { children: [ inputbar, textbox-hint ]; spacing: 12px; }
-box-search   { width: {{ sub .design.websearch_width 40 }}px; }
-entry        { placeholder: "{{ index .strings.rofi.claude (dig "machine" "lang" "en" .) }}"; }
-textbox-lens { str: "\uEC10"; }
-textbox-hint { str: "{{ index .strings.rofi.claude_hint (dig "machine" "lang" "en" .) }}"; }
-message      { padding: 0 6px; }
-textbox      { horizontal-align: 0.5; text-color: {{ .palette.fg_muted }}; }
-"""
+def ask():
+    """Prompt pill (slate shell, menus/PromptMenu.qml). It shows Claude's last answer
+    above the field, so this is also the reply box."""
+    subprocess.Popen([os.path.join(BIN, "popup-cmd"), "claude-prompt", "toggle"], start_new_session=True)
 
 
 def quit_pad():
@@ -584,6 +561,8 @@ if __name__ == "__main__":
         hook(args[1])
     elif len(args) == 2 and args[0] == "pet":
         set_pet(args[1])
+    elif len(args) == 2 and args[0] in ("send", "send-hidden"):
+        prompt(args[1], args[0] == "send-hidden")
     elif len(args) == 1 and args[0] in cmds:
         cmds[args[0]]()
     else:
