@@ -24,6 +24,7 @@ power-profiles-daemon
 waybar
 rofi
 gtk4-layer-shell         # notification cards (~/.local/bin/notifications)
+quickshell               # QML shell: the menus move here, one process instead of one GTK process each
 hyprpaper
 hypridle
 hyprsunset
