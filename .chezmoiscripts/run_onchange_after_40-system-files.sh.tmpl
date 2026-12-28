@@ -89,6 +89,12 @@ sudo systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
 # create its socket (read-only /run) and failed five times at every boot; Hyprland
 # gets the seat from logind anyway.
 sudo systemctl disable seatd.service 2>/dev/null || true
+# systemd 263 fails these at every boot: they measure into TPM NvPCRs, which only
+# a systemd initramfs can create, and ours uses the udev + encrypt hooks. Nothing
+# reads the measurements (the disk opens with a passphrase). Unmask them when
+# moving to sd-encrypt or TPM unlocking.
+sudo systemctl mask systemd-tpm2-setup-early.service systemd-pcrproduct.service \
+    systemd-pcrlogin@.service
 # Never restart the network from here: it cuts every running session (SSH,
 # Claude, downloads) and Wi-Fi does not always come back. Takes effect at reboot.
 if $network_changed; then

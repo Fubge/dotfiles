@@ -42,6 +42,7 @@ log in, run `sudo rm /etc/sddm.conf.d/10-theme.conf` and reboot.
 | `/etc/fstab` | `@snapshots` subvolume mounted at `/.snapshots` | Snapshots survive a rollback of `@` |
 | `/etc/fstab` | btrfs mounts with `noatime,compress=zstd:1` | No metadata write on every file read; fast transparent compression (fewer bytes through dm-crypt) |
 | `NetworkManager-wait-online.service` | disabled (by the system-files script) | Nothing waits for the network at boot |
+| `systemd-tpm2-setup-early`, `systemd-pcrproduct`, `systemd-pcrlogin@` | masked (by the system-files script) | They need a systemd initramfs and failed at every boot since systemd 263; undo with `systemctl unmask` |
 | `fstrim.timer` | enabled | Weekly TRIM |
 | ufw | allow `7236/tcp`, `67/udp` | Miracast: the TV connects back for RTSP; DHCP on Wi-Fi Direct |
 | `/etc/grub.d/15_uki` | removed (by the GRUB theme script) | Replaced by the explicit entry in `40_custom` |
