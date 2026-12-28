@@ -1,0 +1,15 @@
+#!/usr/bin/ash
+# Keyboard backlight on for the disk passphrase. The firmware leaves it off at
+# power-on, and systemd-backlight restores the last level only once the disk is
+# open (so this level does not stick). Never fails: no light, no harm.
+
+run_hook() {
+    local led max
+    modprobe -q thinkpad_acpi 2>/dev/null
+    for led in /sys/class/leds/*::kbd_backlight; do
+        [ -e "$led/brightness" ] || continue
+        read -r max < "$led/max_brightness"
+        echo "${max:-1}" 2>/dev/null > "$led/brightness"
+    done
+    return 0
+}

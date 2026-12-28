@@ -3,7 +3,8 @@
 #   system/       every machine (SDDM theme, power profile switching, Wi-Fi backend,
 #                 hyprlock PAM (unlocks the keyring too),
 #                 sysctl + journald tuning)
-#   system-boot/  only with machine.boot = true (GRUB, kernel cmdline, console)
+#   system-boot/  only with machine.boot = true (GRUB, kernel cmdline, console,
+#                 keyboard light at the disk passphrase)
 # *.tmpl files are rendered with the chezmoi data first.
 # Re-runs when any of them (or their rendered output) changes:
 {{- $dirs := list "system" }}
@@ -19,7 +20,8 @@ set -euo pipefail
 cd "{{ .chezmoi.sourceDir }}"
 dirs=({{ range $dirs }}{{ . }} {{ end }})
 
-# Console font and kernel command line are baked into the UKI: rebuild it when they change
+# Console font, kernel command line and initramfs hooks are baked into the UKI:
+# rebuild it when they change
 rebuild_uki=false
 network_changed=false
 reload_sysctl=false
@@ -36,7 +38,8 @@ for d in "${dirs[@]}"; do
         else
             cp "$f" "$tmp"
         fi
-        if [[ $dest == /etc/vconsole.conf || $dest == /etc/kernel/cmdline ]] && ! cmp -s "$tmp" "$dest"; then
+        if [[ $dest == /etc/vconsole.conf || $dest == /etc/kernel/cmdline ||
+              $dest == /etc/mkinitcpio.conf.d/* || $dest == /etc/initcpio/* ]] && ! cmp -s "$tmp" "$dest"; then
             rebuild_uki=true
         fi
         if [[ $dest == /etc/NetworkManager/* || $dest == /etc/iwd/* ]] && ! cmp -s "$tmp" "$dest"; then
@@ -58,7 +61,7 @@ done
 echo "system: installed ${#installed[@]} files: ${installed[*]}"
 
 if $rebuild_uki; then
-    echo "system: console font or kernel cmdline changed, rebuilding UKI"
+    echo "system: console font, kernel cmdline or initramfs hooks changed, rebuilding UKI"
     sudo mkinitcpio -P
 fi
 

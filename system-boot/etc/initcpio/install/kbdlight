@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# mkinitcpio build part of the kbdlight hook, see /etc/initcpio/hooks/kbdlight
+
+build() {
+    # the driver behind the ThinkPad keyboard light; "?" = no error where it is missing
+    add_module 'thinkpad_acpi?'
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+Turns the keyboard backlight on before the disk passphrase prompt.
+Has to come before "encrypt".
+HELPEOF
+}
