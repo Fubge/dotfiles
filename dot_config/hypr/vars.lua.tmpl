@@ -76,10 +76,8 @@ M.background = {
 -- every `step` seconds, most used first
 M.popups = {
     after = 2, step = 0.2,
-    M.bin .. "calendar-popup --hidden",   -- calendar (bar date, SUPER+K)
     M.bin .. "notification-center --hidden", -- notification history (SUPER+I)
     M.bin .. "system-menu --hidden",      -- system menu / settings (SUPER+ALT+Space)
-    M.bin .. "event-popup --hidden",      -- new event (SUPER+SHIFT+K)
     M.bin .. "keybinds --hidden",         -- shortcut overview (SUPER+H)
 }
 -- The big apps, one after another (Spotify: M.hidden above, at 7 s)
@@ -133,8 +131,6 @@ M.popup = {
     -- "<class>-at", ~/.local/lib/popup/resident.py: under the mouse, kept on screen)
     placed = {
         "popup.notifications", -- notification history (~/.local/bin/notification-center)
-        "popup.calendar", -- month + day agenda (~/.local/bin/calendar-popup)
-        "popup.event",   -- new event in one line; centered (~/.local/bin/event-popup)
         "popup.system",  -- system menu / settings; centered (~/.local/bin/system-menu)
     },
     top = 46,   -- bar margin (8) + bar height (30) + gap (8), also in resident.py

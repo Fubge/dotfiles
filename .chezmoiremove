@@ -18,3 +18,5 @@
 .local/bin/task-popup
 .local/lib/popup/backlight.py
 .local/bin/timer-popup
+.local/bin/calendar-popup
+.local/bin/event-popup

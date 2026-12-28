@@ -15,6 +15,7 @@ Singleton {
     readonly property int rounding: {{ .design.rounding }}
     readonly property int border: {{ .design.border }}
     readonly property string font: "{{ .design.font }}"
+    readonly property string fontIcon: "JetBrainsMono Nerd Font Propo"    // as wide as its ink: for round shapes
     readonly property string fontUi: "{{ .design.font_ui }}"
 
     readonly property int popupTop: 46      // just below the bar, as M.popup.top in hypr/vars.lua
@@ -22,6 +23,11 @@ Singleton {
 
     function alpha(c: color, a: real): color {
         return Qt.rgba(c.r, c.g, c.b, a);
+    }
+
+    // a over b, like CSS mix(): how much of b
+    function mix(a: color, b: color, share: real): color {
+        return Qt.tint(a, alpha(b, share));
     }
 
     // Nerd Font icon by code point: editors drop the glyphs themselves
@@ -35,6 +41,10 @@ Singleton {
         for (const name in args ?? {})
             text = text.replace("{" + name + "}", args[name]);
         return text;
+    }
+    // one or many: trn("cal.events", 3) takes cal.events_other and fills {n}
+    function trn(key: string, n: int, args: var): string {
+        return tr(key + (n === 1 ? "_one" : "_other"), Object.assign({ n: n }, args));
     }
     // "Good evening, Raphael", as on the lock screen and in the bar (popup/i18n.py)
     function greeting(): string {

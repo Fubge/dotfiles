@@ -12,8 +12,6 @@
 # {{ include "dot_local/bin/executable_notification-center" | sha256sum }}
 # {{ include "dot_local/lib/popup/notif.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_osd-pill" | sha256sum }}
-# {{ include "dot_local/bin/executable_calendar-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_event-popup" | sha256sum }}
 # {{ include "dot_local/lib/popup/timers.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_calendar-remind" | sha256sum }}
 # {{ include "dot_local/lib/popup/cal.py" | sha256sum }}
@@ -36,7 +34,7 @@
 set -uo pipefail
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE-} ]] || exit 0    # not in a session (bootstrap)
 
-popups=(keybinds notification-center calendar-popup event-popup system-menu)
+popups=(keybinds notification-center system-menu)
 for p in "${popups[@]}"; do
     "$HOME/.local/bin/$p" quit
 done

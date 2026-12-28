@@ -25,12 +25,22 @@ PanelWindow {
     property alias corner: corner.data      // right end of the title line (a Switch)
     property color titleColor: Theme.accent
     property int titleSize: 16
+    property bool titled: true              // false: the menu draws its own head
     property Item firstFocus: null          // has the keyboard when the menu opens
 
     // Escape leads back to the system menu when that opened this one
     property bool fromMenu: false
     property bool centered: false
     property real cursorX: 0
+
+    // the words after the command: popup-cmd calendar-popup show --date 2026-11-20
+    property var options: []
+    function option(name: string): string {
+        const at = options.indexOf(name);
+        return at >= 0 ? options[at + 1] ?? "" : "";
+    }
+
+    property real shownAt: 0
 
     signal opened
     signal keyPressed(var event)            // keys nothing in the menu wanted
@@ -74,7 +84,7 @@ PanelWindow {
         prepare(present);
     }
 
-    function retype(): void { typed.restart(); }    // the title changed
+    function retype(): void { title.restart(); }    // the title changed
 
     function present(): void {
         const monitor = Hyprland.focusedMonitor;
@@ -84,8 +94,9 @@ PanelWindow {
         opened();
         tag = "shell-" + title;
         visible = true;
+        shownAt = Date.now();
         (firstFocus ?? card).forceActiveFocus();
-        typed.restart();
+        title.restart();
         enter();
         Qt.callLater(quiet);
     }
@@ -187,17 +198,16 @@ PanelWindow {
             width: parent.width - win.padding * 2
             spacing: 2
 
-            // Title with a caret, like the lock screen greeting. The untyped
-            // rest is there but invisible, so the centered text stands still
             Item {
+                visible: win.titled
                 width: parent.width
                 height: title.height + 4
-                Row {
+                Typed {
                     id: title
                     anchors.horizontalCenter: parent.horizontalCenter
-                    Label { text: win.title.slice(0, typed.count); color: win.titleColor; size: win.titleSize }
-                    Label { width: 0; text: "▍"; color: Theme.accent; size: win.titleSize; opacity: typed.lit ? 1 : 0 }
-                    Label { text: win.title.slice(typed.count); size: win.titleSize; opacity: 0 }
+                    text: win.title
+                    color: win.titleColor
+                    size: win.titleSize
                 }
                 Item {
                     id: corner
@@ -206,26 +216,6 @@ PanelWindow {
                     height: title.height
                 }
             }
-        }
-    }
-
-    Timer {
-        id: typed
-        property int count: 0
-        property int ticks: 0
-        property bool lit: false
-        interval: 45
-        repeat: true
-        function restartTyping(): void { count = 0; ticks = 0; lit = true; }
-        onRunningChanged: if (running) restartTyping()
-        onTriggered: {
-            if (count < win.title.length) {
-                count++;
-                return;
-            }
-            ticks++;                            // then three blinks, then it goes away
-            lit = Math.floor(ticks / 12) % 2 === 0;
-            if (ticks >= 72 || !win.visible) { lit = false; stop(); }
         }
     }
 }

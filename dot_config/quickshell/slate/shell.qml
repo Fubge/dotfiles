@@ -39,6 +39,8 @@ ShellRoot {
         "control-center": control,
         "task-popup": task,
         "timer-popup": timer,
+        "calendar-popup": calendar,
+        "event-popup": event,
     })
 
     PowerMenu { id: power }
@@ -53,6 +55,19 @@ ShellRoot {
     ControlCenter { id: control; sound: sound; light: brightness; wifi: wifi; bluetooth: bluetooth }
     TaskMenu { id: task }
     TimerMenu { id: timer }
+    CalendarData { id: calendarData }
+    // the two lead into each other: --back says where Escape and saving go
+    CalendarMenu {
+        id: calendar
+        calendar: calendarData
+        onCreate: day => shell.run(`event-popup show --center --back --date ${day}`)
+        onEdit: what => shell.run(`event-popup show --center --back --edit ${what.uid} ${what.at}`)
+    }
+    EventMenu {
+        id: event
+        calendar: calendarData
+        onFinished: day => shell.run(`calendar-popup show --center --date ${day}`)
+    }
     TimerBadge { menu: timer; onClicked: shell.run("timer-popup toggle --center") }
 
     // ~/.local/bin/popup-cmd writes "power-popup toggle --center" into this FIFO
@@ -106,7 +121,9 @@ ShellRoot {
         const [name, command, ...options] = line.trim().split(/\s+/);
         if (name === "shell" && command === "click") {  // hypr/rules.lua: a click somewhere
             for (const menu of Object.values(menus))
-                if (!menu.contains(Number(options[0]), Number(options[1])))
+                // the click that opened a menu (a double click in the calendar) is
+                // reported a moment after it
+                if (Date.now() - menu.shownAt > 200 && !menu.contains(Number(options[0]), Number(options[1])))
                     menu.close();
             return;
         }
@@ -122,6 +139,7 @@ ShellRoot {
         for (const other of Object.values(menus))     // one menu at a time
             if (other !== menu)
                 other.close();
+        menu.options = options;
         const at = options.indexOf("--x");
         if (command === "request")                      // ListMenu
             menu.request(options[0]);
