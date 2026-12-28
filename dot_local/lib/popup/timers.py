@@ -1,13 +1,13 @@
-"""Kitchen timers shared by the timer popup (~/.local/bin/timer-popup, which
-also rings them and shows the countdown tab below the bar).
+"""Kitchen timers: what they are, and what "Pizza 12" means. Used by
+timer-backend.py, which rings them; the timer menu and the countdown below the
+bar (~/.config/quickshell/slate/menus/TimerMenu.qml, TimerBadge.qml) show them.
 
 State: ~/.local/state/timer/timers.json
     {"timers":  [{"id", "label", "icon", "total", "end"} ...],   running
                  ... or "left" instead of "end" while paused
      "ringing": [{"id", "label", "icon", "total", "at"} ...]}    done, not yet seen
 
-Times are epoch seconds. Written atomically; readers only look again when the
-file's mtime changed.
+Times are epoch seconds. Written atomically.
 """
 import json
 import os
@@ -17,11 +17,9 @@ import uuid
 
 from i18n import T
 
-STATE = os.path.expanduser("~/.local/state/timer/timers.json")
+STATE = os.environ.get("SLATE_TIMERS") or os.path.expanduser("~/.local/state/timer/timers.json")
 
 TIMER = "\U000F13AB"        # md-timer
-SAND = ("\U000F078C", "\U000F051F", "\U000F06AD")   # full, running, empty
-PAUSED = "\U000F19A0"       # md-timer_sand_paused
 BELL = "\U000F009E"         # md-bell_ring
 
 # label, minutes, icon, color name (palette) - the round preset buttons
@@ -52,13 +50,6 @@ def save(s):
     with open(tmp, "w") as f:
         json.dump(s, f)
     os.replace(tmp, STATE)
-
-
-def mtime():
-    try:
-        return os.stat(STATE).st_mtime_ns
-    except OSError:
-        return 0
 
 
 def left(t, now=None):
@@ -102,14 +93,6 @@ def plus(t, seconds=60):
     else:
         t["end"] = max(t["end"], time.time()) + seconds
     t["total"] += seconds
-
-
-def clock(sec):
-    """4:05 / 1:02:03, rounded up: a timer shows 0:00 only when it rings"""
-    sec = int(-(-sec // 1))
-    h, rest = divmod(sec, 3600)
-    m, s = divmod(rest, 60)
-    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
 def words(sec):

@@ -99,6 +99,15 @@ Popup {
         apps = found;
     }
 
+    // also for the control center
+    readonly property int level: output?.volume ?? 0
+    readonly property int icon: output?.mute ? 0xF075F : level <= 33 ? 0xF057F : level <= 66 ? 0xF0580 : 0xF057E
+    function toggleMute(): void { pactl("set-sink-mute", "@DEFAULT_SINK@", "toggle"); }
+    function setLevel(value: int): void {
+        pactl("set-sink-volume", "@DEFAULT_SINK@", value + "%");
+        tick();
+    }
+
     // ---------------------------------------------------------- actions
     function pactl(...args) { Quickshell.execDetached(["pactl", ...args.map(String)]); }
 
@@ -118,23 +127,19 @@ Popup {
     onKeyPressed: event => {
         if (event.key !== Qt.Key_M)
             return;
-        pactl("set-sink-mute", "@DEFAULT_SINK@", "toggle");
+        toggleMute();
         event.accepted = true;
     }
 
     // ------------------------------------------------------------- view
     SliderRow {
         id: master
-        readonly property int level: menu.output?.volume ?? 0
-        icon: muted ? 0xF075F : level <= 33 ? 0xF057F : level <= 66 ? 0xF0580 : 0xF057E
-        value: level
+        icon: menu.icon
+        value: menu.level
         muted: menu.output?.mute ?? false
         clickable: true
-        onIconClicked: menu.pactl("set-sink-mute", "@DEFAULT_SINK@", "toggle")
-        onMoved: value => {
-            menu.pactl("set-sink-volume", "@DEFAULT_SINK@", value + "%");
-            menu.tick();
-        }
+        onIconClicked: menu.toggleMute()
+        onMoved: value => menu.setLevel(value)
     }
     SliderRow {
         visible: menu.mic

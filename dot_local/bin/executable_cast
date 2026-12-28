@@ -3,7 +3,7 @@
 #   cast status  -> state for the control center: off | open | live
 #   cast watch   -> JSON lines for the waybar module: the "casting" icon in
 #                   orange while a TV is attached, nothing otherwise (the
-#                   control center, ~/.local/bin/control-center, starts it).
+#                   control center of the slate shell starts it).
 #                   While live it also lifts power-saver to balanced, see boost
 
 #   cast open    -> jump to Network Displays (workspace 6, hypr/rules.lua),

@@ -551,7 +551,7 @@ hl.layer_rule({
     ignore_alpha = 0.5,
 })
 
--- Timer tab below the bar (~/.local/bin/timer-popup) slides out by itself
+-- Timer tab below the bar (slate shell, menus/TimerBadge.qml) slides out by itself
 hl.layer_rule({
     name = "timer-badge",
     match = { namespace = "^timer-badge$" },

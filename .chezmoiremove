@@ -14,3 +14,7 @@
 .local/bin/list-menu-popup
 .local/bin/clipboard-popup
 .local/bin/pet-picker
+.local/bin/control-center
+.local/bin/task-popup
+.local/lib/popup/backlight.py
+.local/bin/timer-popup

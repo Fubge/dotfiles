@@ -28,6 +28,7 @@ Popup {
         openCard = "";
         sure = false;
     }
+    function power(on: bool): void { backend.send({ do: "power", on: on }); }   // also the control center
     function back(): bool {
         const open = openCard;
         openCard = "";
@@ -37,7 +38,7 @@ Popup {
     corner: SwitchButton {
         on: menu.on
         enabled: menu.bt.adapter ?? false
-        onClicked: backend.send({ do: "power", on: !menu.on })
+        onClicked: menu.power(!menu.on)
     }
 
     component Device: DeviceRow {

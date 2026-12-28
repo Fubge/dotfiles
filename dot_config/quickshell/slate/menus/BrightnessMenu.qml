@@ -4,7 +4,7 @@
 // The percentage is perceived brightness (square-root curve, like the brightness
 // keys: brightnessctl -e2) over the hardware range: 1% = darkest step (raw 1; 0 is
 // panel off), 100% = full. ~/.local/bin/brightness shows the same numbers in the
-// bar, ~/.local/lib/popup/backlight.py has the same curve for the control center.
+// bar. The control center uses the same values from here.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -53,6 +53,17 @@ Popup {
         return 1 + Math.round((top.number - 1) * Math.pow((percent - 1) / 99, 2));
     }
 
+    // also for the control center
+    readonly property int percent: toPercent(now.number)
+    function iconFor(percent: int): int {           // moon, cloud, sun
+        return percent <= 33 ? 0xF0594 : percent <= 66 ? 0xF0595 : 0xF05A8;
+    }
+    function read(): void { now.read(); }
+    function set(percent: int): void {
+        now.number = toRaw(percent);
+        Quickshell.execDetached(["brightnessctl", "-q", "set", String(now.number)]);
+    }
+
     // the brightness keys may have changed it since the last time
     onOpened: {
         now.read();
@@ -61,15 +72,10 @@ Popup {
 
     SliderRow {
         id: screen
-        readonly property int percent: slider.shown
-        icon: percent <= 33 ? 0xF0594 : percent <= 66 ? 0xF0595 : 0xF05A8     // moon, cloud, sun
+        icon: menu.iconFor(slider.shown)
         from: 1
-        value: menu.toPercent(now.number)
-        onMoved: percent => {
-            const raw = menu.toRaw(percent);
-            now.number = raw;
-            Quickshell.execDetached(["brightnessctl", "-q", "set", String(raw)]);
-        }
+        value: menu.percent
+        onMoved: percent => menu.set(percent)
     }
 
     function setKeyboard(level: int): void {

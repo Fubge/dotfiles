@@ -166,21 +166,8 @@ Popup {
                     onClicked: menu.pick(button.index)
                 }
 
-                // pop in, one after the other
-                transform: Translate { id: rise }
-                Connections {
-                    target: menu
-                    function onOpened(): void { button.opacity = 0; popIn.restart(); }
-                }
-                SequentialAnimation {
-                    id: popIn
-                    PauseAnimation { duration: button.index * 50 }
-                    ParallelAnimation {
-                        NumberAnimation { target: button; property: "opacity"; to: 1; duration: 200 }
-                        NumberAnimation { target: button; property: "scale"; from: 0.6; to: 1; duration: 340; easing.type: Easing.OutBack }
-                        NumberAnimation { target: rise; property: "y"; from: 14; to: 0; duration: 340; easing.type: Easing.OutBack }
-                    }
-                }
+                PopIn { id: pop; target: button; delay: button.index * 50 }
+                Connections { target: menu; function onOpened(): void { pop.begin(); } }
             }
         }
     }

@@ -5,11 +5,14 @@
                             hyprsunset and sets the temperature every 30 s
     nightlight refresh      the settings changed: set it now
     nightlight preview K    show K Kelvin until the next refresh (menu slider)
+    nightlight status       {"on", "text", "missing"} for the control center
+    nightlight toggle       off, or back to the last mode; prints the status
     nightlight now          print the wanted temperature and the night times
 
 Set up in the system menu (SUPER+ALT+Space -> night light); the logic (modes,
 sunset times, fading) is in ~/.local/lib/popup/nightlight.py.
 """
+import json
 import os
 import shutil
 import signal
@@ -19,6 +22,7 @@ import time
 
 sys.path.insert(0, os.path.expanduser("~/.local/lib/popup"))
 import nightlight as nl  # noqa: E402
+import settings  # noqa: E402
 
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 PID = os.path.join(RUN, "nightlight.pid")
@@ -79,16 +83,40 @@ def watch():
         wake[0] = False
 
 
+def refresh():
+    pid = daemon_pid()
+    if pid:
+        os.kill(pid, signal.SIGUSR1)
+    else:
+        set_temp(nl.target())
+
+
+def toggle():
+    c = nl.config()
+    if c["mode"] != "off":
+        settings.update("nightlight", {"mode": "off", "last": c["mode"]})
+    else:
+        settings.update("nightlight", {"mode": c.get("last") or "sunset"})
+    refresh()
+
+
+def status():
+    c = nl.config()
+    print(json.dumps({"on": c["mode"] != "off", "text": nl.status(c),
+                      "missing": shutil.which("hyprsunset") is None}))
+
+
 def main():
     args = sys.argv[1:]
     if args == ["watch"]:
         watch()
     elif args == ["refresh"]:
-        pid = daemon_pid()
-        if pid:
-            os.kill(pid, signal.SIGUSR1)
-        else:
-            set_temp(nl.target())
+        refresh()
+    elif args == ["status"]:
+        status()
+    elif args == ["toggle"]:
+        toggle()
+        status()
     elif len(args) == 2 and args[0] == "preview" and args[1].isdigit():
         set_temp(int(args[1]))
     elif args == ["now"]:

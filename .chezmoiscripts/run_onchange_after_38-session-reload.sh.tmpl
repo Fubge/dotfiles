@@ -12,16 +12,12 @@
 # {{ include "dot_local/bin/executable_notification-center" | sha256sum }}
 # {{ include "dot_local/lib/popup/notif.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_osd-pill" | sha256sum }}
-# {{ include "dot_local/bin/executable_task-popup" | sha256sum }}
 # {{ include "dot_local/bin/executable_calendar-popup" | sha256sum }}
 # {{ include "dot_local/bin/executable_event-popup" | sha256sum }}
-# {{ include "dot_local/bin/executable_timer-popup" | sha256sum }}
 # {{ include "dot_local/lib/popup/timers.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_calendar-remind" | sha256sum }}
 # {{ include "dot_local/lib/popup/cal.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_system-menu" | sha256sum }}
-# {{ include "dot_local/bin/executable_control-center" | sha256sum }}
-# {{ include "dot_local/lib/popup/backlight.py" | sha256sum }}
 # {{ include "dot_local/lib/popup/settings.py" | sha256sum }}
 # {{ include "dot_local/lib/popup/nightlight.py" | sha256sum }}
 # {{ include "dot_local/bin/executable_nightlight" | sha256sum }}
@@ -40,7 +36,7 @@
 set -uo pipefail
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE-} ]] || exit 0    # not in a session (bootstrap)
 
-popups=(keybinds notification-center task-popup calendar-popup event-popup timer-popup system-menu control-center)
+popups=(keybinds notification-center calendar-popup event-popup system-menu)
 for p in "${popups[@]}"; do
     "$HOME/.local/bin/$p" quit
 done

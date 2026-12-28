@@ -11,6 +11,9 @@ Rectangle {
     property int size: 16
     property bool peek: false
     signal accepted
+    // Alt + key, before the text gets it. Not a Shortcut: those crash Qt 6.12 when
+    // the shell ends
+    signal altPressed(var event)
 
     height: size + 24
     radius: 8
@@ -31,6 +34,10 @@ Rectangle {
         inputMethodHints: field.password ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhNone
         activeFocusOnTab: true
         onAccepted: field.accepted()
+        Keys.onPressed: event => {
+            if (event.modifiers & Qt.AltModifier)
+                field.altPressed(event);
+        }
     }
     Label {
         anchors.fill: input

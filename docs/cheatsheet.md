@@ -193,7 +193,7 @@ Files ending in `.tmpl` are generated from these values.
 - **`SUPER+C`** shows / hides one long-running Claude Code session (kitty on
   `special:claude`, started hidden at login). `SUPER+X` only hides it, `SUPER+SHIFT+X`
   ends it. **`SUPER+SHIFT+C`** = small prompt pill, the question goes into that session.
-- **`SUPER+T`** = new task for Claude: a small centered popup (`~/.local/bin/task-popup`),
+- **`SUPER+T`** = new task for Claude: a small centered popup (slate shell, `menus/TaskMenu.qml`),
   task text, optional details, tag bug / verbesserung (preselected) / idee (click or Alt+B/V/I), Enter.
   It goes to the end of "## Offen" in the Obsidian note `02 - Linux/Arch Setup/Aufgaben.md`;
   `/todo` in Claude Code works through that list.

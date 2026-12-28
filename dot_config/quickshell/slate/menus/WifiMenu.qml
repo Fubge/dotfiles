@@ -43,6 +43,7 @@ Popup {
             openCard = asking = problem = "";
         sure = false;
     }
+    function power(on: bool): void { backend.send({ do: "power", on: on }); }   // also the control center
     function back(): bool {
         const open = openCard || asking;
         openCard = asking = "";
@@ -85,7 +86,7 @@ Popup {
     corner: SwitchButton {
         on: menu.on
         enabled: (menu.net.adapter ?? false) && menu.net.hw
-        onClicked: backend.send({ do: "power", on: !menu.on })
+        onClicked: menu.power(!menu.on)
     }
 
     component Network: DeviceRow {

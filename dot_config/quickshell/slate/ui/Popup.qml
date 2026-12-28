@@ -20,6 +20,7 @@ PanelWindow {
     property int cardWidth: 424
     property real cardAlpha: 0.9
     property int padding: 14
+    property alias spacing: column.spacing
     default property alias content: column.data
     property alias corner: corner.data      // right end of the title line (a Switch)
     property color titleColor: Theme.accent
@@ -73,12 +74,15 @@ PanelWindow {
         prepare(present);
     }
 
+    function retype(): void { typed.restart(); }    // the title changed
+
     function present(): void {
         const monitor = Hyprland.focusedMonitor;
         const target = Quickshell.screens.find(s => s.name === monitor?.name);
         if (target)
             screen = target;
         opened();
+        tag = "shell-" + title;
         visible = true;
         (firstFocus ?? card).forceActiveFocus();
         typed.restart();
@@ -109,7 +113,7 @@ PanelWindow {
     }
 
     // who turned the bar tooltips off (~/.local/bin/bar-tooltips)
-    readonly property string tag: "shell-" + title
+    property string tag
 
     // Rows slide in, 28 ms apart
     function enter(): void {

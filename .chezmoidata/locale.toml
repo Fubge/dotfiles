@@ -354,7 +354,7 @@ live = { de = "Streamt auf den Fernseher\nKlick: Network Displays (beenden)", en
 to24 = { de = "WLAN wechselt für den Stream auf 2,4 GHz, kurz offline", en = "Wi-Fi moves to 2.4 GHz for the stream, offline for a moment" }
 no24 = { de = "2,4 GHz geht hier nicht, WLAN bleibt wie es ist (Bild kann ruckeln)", en = "No 2.4 GHz here, Wi-Fi stays as it is (the picture may stutter)" }
 
-[strings.cc]  # control center (~/.local/bin/control-center)
+[strings.cc]  # control center (slate shell, menus/ControlCenter.qml)
 title         = { de = "Kontrollzentrum", en = "Control center" }
 tv            = { de = "Fernseher", en = "TV" }
 tv_off        = { de = "Bild senden", en = "Send the picture" }
@@ -467,6 +467,7 @@ details   = { de = "Details (optional)", en = "Details (optional)" }
 enter_saves = { de = "  ·  Enter speichert", en = "  ·  Enter saves" }
 save_failed = { de = "Konnte nicht speichern: {err}", en = "Could not save: {err}" }
 saved     = { de = "Notiert ✓", en = "Noted ✓" }
+next      = { de = "/todo arbeitet sie ab", en = "/todo works through it" }
 lands_in  = { de = "Landet in Aufgaben.md", en = "Goes to Aufgaben.md" }
 
 [strings.sys]

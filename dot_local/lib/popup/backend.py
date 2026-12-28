@@ -1,5 +1,5 @@
 """Shared part of the helpers behind the slate shell's menus (wifi-backend.py,
-bluetooth-backend.py): D-Bus calls, and the line protocol with the QML side
+bluetooth-backend.py, timer-backend.py): D-Bus calls, and the line protocol with the QML side
 (~/.config/quickshell/slate/ui/Backend.qml).
 
 One JSON object per line. Out: {"state": {...}} whenever something the menu shows
@@ -19,25 +19,15 @@ def prop(obj, iface, name, default=None):
     return value.unpack() if value is not None else default
 
 
-class Backend:
-    bus_name = None             # D-Bus service
-    root = "/"                  # its object manager
-    app, icon = "", ""          # for notifications
+class Helper:
+    """The line protocol: a subclass has state() and do_NAME()."""
 
     def __init__(self):
-        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
         self.loop = GLib.MainLoop()
         self.visible = False    # is the menu open?
-        self.busy = {}          # row -> "Connecting..." etc.
         self.timer = None
         self.last = None
         self.input = b""
-        self.manager = Gio.DBusObjectManagerClient.new_for_bus_sync(
-            Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.NONE,
-            self.bus_name, self.root, None, None, None)
-        for sig in ("object-added", "object-removed", "interface-added", "interface-removed",
-                    "interface-proxy-properties-changed"):
-            self.manager.connect(sig, lambda *_a: self.soon())
         os.set_blocking(0, False)
         GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP,
                           self.on_input)
@@ -80,6 +70,24 @@ class Backend:
             self.last = state
             self.send(state=state)
         return False
+
+
+class Backend(Helper):
+    """For a system service with a D-Bus object manager."""
+    bus_name = None             # D-Bus service
+    root = "/"                  # its object manager
+    app, icon = "", ""          # for notifications
+
+    def __init__(self):
+        super().__init__()
+        self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+        self.busy = {}          # row -> "Connecting..." etc.
+        self.manager = Gio.DBusObjectManagerClient.new_for_bus_sync(
+            Gio.BusType.SYSTEM, Gio.DBusObjectManagerClientFlags.NONE,
+            self.bus_name, self.root, None, None, None)
+        for sig in ("object-added", "object-removed", "interface-added", "interface-removed",
+                    "interface-proxy-properties-changed"):
+            self.manager.connect(sig, lambda *_a: self.soon())
 
     def set_busy(self, row, text):
         self.busy[row] = text

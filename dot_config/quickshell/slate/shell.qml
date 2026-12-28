@@ -36,6 +36,9 @@ ShellRoot {
         "clipboard-popup": clipboard,
         "list-menu-popup": list,
         "pet-picker": pets,
+        "control-center": control,
+        "task-popup": task,
+        "timer-popup": timer,
     })
 
     PowerMenu { id: power }
@@ -47,6 +50,10 @@ ShellRoot {
     ClipboardMenu { id: clipboard }
     ListMenu { id: list }
     PetPicker { id: pets }
+    ControlCenter { id: control; sound: sound; light: brightness; wifi: wifi; bluetooth: bluetooth }
+    TaskMenu { id: task }
+    TimerMenu { id: timer }
+    TimerBadge { menu: timer; onClicked: shell.run("timer-popup toggle --center") }
 
     // ~/.local/bin/popup-cmd writes "power-popup toggle --center" into this FIFO
     // (~5 ms; starting `qs ipc call` takes longer). Opened read-write: a writer
@@ -79,8 +86,11 @@ ShellRoot {
                 shell.closeAll();
             // another window got the focus (a key bind), or the workspace changed
             else if (event.name === "activewindowv2" && event.data && event.data !== shell.lastWindow) {
+                // the first event after the start only tells which window it is
+                const known = shell.lastWindow !== "";
                 shell.lastWindow = event.data;
-                shell.closeAll();
+                if (known)
+                    shell.closeAll();
             } else if (event.name === "workspacev2")
                 shell.closeAll();
         }
