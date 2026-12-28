@@ -23,6 +23,8 @@ windows() {   # "x,y wxh" of every window on a workspace that is shown right now
              | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"'
 }
 
+# png level 2 (grim -l 2, magick -quality 20): 4x faster than the default, the
+# files are about a fifth larger
 newfile() {
     mkdir -p "$dir"
     echo "$dir/$(date +%F_%H-%M-%S).png"
@@ -37,20 +39,23 @@ done_with() {   # file -> clipboard + notification
 # before slurp opens, then the choice is cut out of that picture. Popups close
 # as soon as slurp takes the click, so shooting afterwards would miss them.
 # grim renders the layout at the highest scale; logical -> pixel coordinates.
+# The frozen picture is an uncompressed ppm: as png, grim compressed the whole
+# screen first and slurp came up 3 s after the key press on battery (0.05 s now).
 frozen() {   # slurp arguments -> file
-    local snap geo scale ox oy x y w h file
-    snap=$(mktemp --suffix=.png) || exit 1
+    local geo scale ox oy x y w h file
+    # not local: the EXIT trap runs after this function and would not see it
+    snap=$(mktemp --suffix=.ppm) || exit 1
     trap 'rm -f "$snap"' EXIT
     read -r scale ox oy < <(hyprctl monitors -j |
         jq -r '"\(map(.scale) | max) \(map(.x) | min) \(map(.y) | min)"')
-    grim -s "$scale" "$snap" || exit 1
+    grim -t ppm -s "$scale" "$snap" || exit 1
     geo=$(pick_area "$@") || exit 0
     read -r x y w h < <(tr ',x' '  ' <<<"$geo")
     file=$(newfile)
     magick "$snap" -crop "$(awk -v s="$scale" -v x="$x" -v y="$y" -v w="$w" -v h="$h" \
         -v ox="$ox" -v oy="$oy" 'BEGIN {
             printf "%dx%d+%d+%d", w*s+0.5, h*s+0.5, (x-ox)*s+0.5, (y-oy)*s+0.5 }')" \
-        +repage "$file" || exit 1
+        +repage -quality 20 "$file" || exit 1
     done_with "$file"
 }
 
@@ -67,7 +72,7 @@ case ${1-} in
 area)   frozen -d ;;
 window) windows | frozen -r ;;
 screen) file=$(newfile)
-        grim -o "$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')" "$file" || exit 1
+        grim -l 2 -o "$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')" "$file" || exit 1
         done_with "$file" ;;
 pick)
     command -v hyprpicker >/dev/null || { notify-send -a "${t[0]}" "${t[3]}"; exit 1; }
