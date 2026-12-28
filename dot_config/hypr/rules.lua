@@ -218,6 +218,28 @@ for class, size in pairs(v.floating) do
     })
 end
 
+-- Popups the browser opens itself (Bitwarden unlock, PayPal, "sign in with..."):
+-- float centered at the size the site asked for. Tiled, they were stretched to
+-- half the screen and only partly drawn. Class and title are the same as for
+-- normal windows (the title comes too late), only the size tells them apart, and
+-- a tiled window does not show the size it asked for: so every Vivaldi window
+-- starts floating and the big ones are tiled right away.
+local BROWSER_POPUP_MAX = { x = 800, y = 750 }
+hl.window_rule({
+    name = "vivaldi-popup",
+    match = { class = "^vivaldi-stable$" },
+    float = true,
+    center = true,
+})
+hl.on("window.open", function(win)
+    if not win or win.class ~= "vivaldi-stable" or not win.floating then
+        return
+    end
+    if win.size.x > BROWSER_POPUP_MAX.x or win.size.y > BROWSER_POPUP_MAX.y then
+        hl.dispatch(hl.dsp.window.float({ window = win, action = "disable" }))
+    end
+end)
+
 -- Discord has its own workspace 7 (chat) and opens there, tiled full size,
 -- without switching (it starts at login). SUPER+D jumps there (focus-or-run).
 -- Title must end in "Discord": the updater splash stays where it pops up.
