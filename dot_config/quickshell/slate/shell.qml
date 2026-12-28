@@ -41,6 +41,7 @@ ShellRoot {
         "timer-popup": timer,
         "calendar-popup": calendar,
         "event-popup": event,
+        "system-menu": system,
     })
 
     PowerMenu { id: power }
@@ -68,6 +69,7 @@ ShellRoot {
         calendar: calendarData
         onFinished: day => shell.run(`calendar-popup show --center --date ${day}`)
     }
+    SystemMenu { id: system; onLaunch: line => shell.run(line) }
     TimerBadge { menu: timer; onClicked: shell.run("timer-popup toggle --center") }
 
     // ~/.local/bin/popup-cmd writes "power-popup toggle --center" into this FIFO

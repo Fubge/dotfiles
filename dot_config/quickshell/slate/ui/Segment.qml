@@ -25,8 +25,12 @@ Pressable {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 8 }
     }
     Label {
+        width: parent.width - 8
+        horizontalAlignment: Text.AlignHCenter
         text: segment.text
         size: segment.icon ? 12 : 13
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 9
         color: segment.ink
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: segment.icon ? 7 : 5 }
     }

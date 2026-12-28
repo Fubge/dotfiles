@@ -17,7 +17,7 @@ Item {
     readonly property real shown: Math.max(from, Math.min(to, put >= 0 ? put : value))
 
     function set(v: real): void {
-        put = Math.max(from, Math.min(to, Math.round(v)));
+        put = Math.max(from, Math.min(to, Math.round(v / step) * step));
         hold.restart();
         if (!throttle.running)
             throttle.start();
@@ -67,13 +67,14 @@ Item {
         }
         onPressed: event => { slider.forceActiveFocus(); follow(event.x); }
         onPositionChanged: event => { if (pressed) follow(event.x); }
+        readonly property real each: 120 * slider.step / slider.wheelStep
         property real turned: 0             // touchpads scroll in many small bits
         onWheel: event => {
             turned += event.angleDelta.y - event.angleDelta.x;
-            const notches = Math.trunc(turned / 24);
+            const notches = Math.trunc(turned / each);
             if (notches) {
-                turned -= notches * 24;
-                slider.set(slider.shown + notches * slider.wheelStep / 5);
+                turned -= notches * each;
+                slider.set(slider.shown + notches * slider.step);
             }
         }
     }

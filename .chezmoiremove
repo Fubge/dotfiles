@@ -20,3 +20,4 @@
 .local/bin/timer-popup
 .local/bin/calendar-popup
 .local/bin/event-popup
+.local/bin/system-menu

@@ -31,6 +31,7 @@ PanelWindow {
     // Escape leads back to the system menu when that opened this one
     property bool fromMenu: false
     property bool centered: false
+    property int anchorHeight: 0            // centered as if it was this high: its top stays put
     property real cursorX: 0
 
     // the words after the command: popup-cmd calendar-popup show --date 2026-11-20
@@ -63,7 +64,12 @@ PanelWindow {
             const x = win.centered ? w / 2 : win.cursorX;
             return Math.max(Theme.edge, Math.min(x - win.cardWidth / 2, w - win.cardWidth - Theme.edge));
         }
-        top: win.centered ? ((win.screen?.height ?? 0) - win.implicitHeight) / 2 : Theme.popupTop
+        top: {
+            const h = win.screen?.height ?? 0;
+            if (!win.centered)
+                return Theme.popupTop;
+            return Math.max(Theme.edge, Math.min((h - (win.anchorHeight || win.implicitHeight)) / 2, h - win.implicitHeight - Theme.edge));
+        }
     }
 
     function open(center: bool, menu: bool): void {

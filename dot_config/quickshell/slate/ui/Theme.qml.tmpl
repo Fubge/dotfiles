@@ -18,6 +18,8 @@ Singleton {
     readonly property string fontIcon: "JetBrainsMono Nerd Font Propo"    // as wide as its ink: for round shapes
     readonly property string fontUi: "{{ .design.font_ui }}"
 
+    readonly property string comma: "{{ if eq (dig "machine" "lang" "en" .) "de" }},{{ else }}.{{ end }}"     // 1,5
+
     readonly property int popupTop: 46      // just below the bar, as M.popup.top in hypr/vars.lua
     readonly property int edge: {{ .design.gaps_out }}
 
