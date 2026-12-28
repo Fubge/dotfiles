@@ -15,10 +15,15 @@ ok()      { printf '  %s✓%s %s\n' "$green" "$reset" "$1"; }
 section "Packages"
 # the same lists the installer uses (machine/ and optional groups per chezmoi init)
 mapfile -t lists < <(chezmoi execute-template '{{ $l := list "base" "hardware" "desktop" "shell" "dev" (printf "machine/cpu-%s" .machine.cpu) (printf "machine/gpu-%s" .machine.gpu) }}{{ if .machine.apps }}{{ $l = append $l "apps" }}{{ end }}{{ if .machine.gaming }}{{ $l = append $l "gaming" }}{{ end }}{{ range $l }}{{ . }}{{ "\n" }}{{ end }}')
-listed=$(for l in "${lists[@]}"; do sed 's/#.*//; s/[[:space:]]//g; /^$/d' "$src/packages/$l.txt"; done | sort -u)
+# ...plus the firmware packages (machine.firmware) and what aur-update builds; the
+# AUR ones only count as tracked, `chezmoi apply` does not install them
+firmware=$(chezmoi execute-template '{{ dig "machine" "firmware" "linux-firmware" . }}')
+names() { sed 's/#.*//; s/[[:space:]]//g; /^$/d' "$@"; }
+listed=$({ for l in "${lists[@]}"; do names "$src/packages/$l.txt"; done; tr ' ' '\n' <<<"$firmware"; } | sort -u)
+tracked=$({ echo "$listed"; names "$src/packages/aur.txt"; } | sort -u)
 installed=$(pacman -Qqe | sort -u)
 
-untracked=$(comm -23 <(echo "$installed") <(echo "$listed"))
+untracked=$(comm -23 <(echo "$installed") <(echo "$tracked"))
 missing=$(comm -13 <(echo "$installed") <(echo "$listed") | while read -r p; do pacman -Qq "$p" &>/dev/null || echo "$p"; done)
 
 if [[ -n $untracked ]]; then
