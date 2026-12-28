@@ -85,6 +85,10 @@ if ! grep -q '^wifi.backend=iwd' /etc/NetworkManager/conf.d/wifi-backend.conf; t
 fi
 # Nothing here needs the network before login; waiting for it only delays boot
 sudo systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
+# seatd comes along as a dependency of Hyprland and gamescope. Its unit cannot
+# create its socket (read-only /run) and failed five times at every boot; Hyprland
+# gets the seat from logind anyway.
+sudo systemctl disable seatd.service 2>/dev/null || true
 # Never restart the network from here: it cuts every running session (SSH,
 # Claude, downloads) and Wi-Fi does not always come back. Takes effect at reboot.
 if $network_changed; then
