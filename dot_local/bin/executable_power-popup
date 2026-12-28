@@ -48,7 +48,7 @@ BATTERY_BOLT = ["\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F0
 I_PLUG = "\U000F06A5"
 # left to right: most saving to fastest
 PROFILE_ROWS = [("power-saver", "\U000F032A", T("power.saver")),
-                ("balanced", "\U000F0F85", T("power.balanced")),
+                ("balanced", "\U000F05D1", T("power.balanced")),
                 ("performance", "\U000F04C5", T("power.performance"))]
 I_SESSION = "\U000F0425"
 I_LID = "\U000F0502"

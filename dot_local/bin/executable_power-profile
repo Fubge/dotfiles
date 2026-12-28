@@ -12,7 +12,7 @@ profiles=(performance balanced power-saver)
 mapfile -t names < <(jq -r '."power.performance", ."power.balanced", ."power.saver", ."power.bar_tip"' \
     ~/.config/popups/strings.json 2>/dev/null)
 ((${#names[@]} == 4)) || names=(performance balanced power-saver "{name}")
-icons=($'\U000F04C5' $'\U000F0F85' $'\U000F032A')
+icons=($'\U000F04C5' $'\U000F05D1' $'\U000F032A')
 bus=org.freedesktop.UPower.PowerProfiles
 path=/org/freedesktop/UPower/PowerProfiles
 
